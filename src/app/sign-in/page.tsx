@@ -2,9 +2,18 @@
 
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
-import { Eye, EyeOff, Lock, Mail, Sparkles } from "lucide-react";
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import Logo from "@/components/Logo";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
@@ -54,60 +63,87 @@ function SignInForm() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl items-center px-4 py-12 sm:px-6 lg:px-8">
-      <div className="surface-surreal grid w-full grid-cols-1 overflow-hidden rounded-3xl lg:grid-cols-12">
-        {/* Left Surreal Panel */}
-        <div className="relative hidden flex-col justify-between bg-[#0C0A24] p-10 text-[#EEF0F6] lg:col-span-5 lg:flex">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#8B5CF6]/30 blur-3xl"
+    <div className="relative mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl items-center px-4 py-10 sm:px-6 lg:px-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-10 top-10 h-64 w-64 rounded-full bg-primary/15 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-10 right-10 h-64 w-64 rounded-full bg-success/10 blur-3xl"
+      />
+
+      <div className="surface-surreal relative grid w-full grid-cols-1 overflow-hidden rounded-[2rem] lg:grid-cols-12">
+        {/* Left Surreal Editorial Visual Panel */}
+        <div className="relative hidden min-h-[580px] flex-col justify-between overflow-hidden bg-[#0C0A24] p-9 text-[#EEF0F6] lg:col-span-5 lg:flex">
+          <Image
+            src="https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1000&q=80"
+            alt="Elegant catering table setting"
+            fill
+            unoptimized
+            priority
+            className="object-cover opacity-55"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-[#8FA866]/20 blur-3xl"
+            className="absolute inset-0 bg-gradient-to-t from-[#0C0A24] via-[#0C0A24]/75 to-[#1E184E]/60"
           />
+
           <div className="relative">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8B5CF6]/40 bg-[#8B5CF6]/15 px-3 py-1 text-[11px] font-semibold text-[#D2C1FF]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B89EFF]/40 bg-[#0C0A24]/60 px-3.5 py-1.5 text-[11px] font-semibold text-[#D2C1FF] backdrop-blur-md">
               <Sparkles className="h-3.5 w-3.5" />
-              CaterPro Workspace
+              CaterPro Portal
             </span>
-            <h2 className="mt-6 text-3xl font-bold leading-tight tracking-tight">
-              Manage every feast, booking, and menu from one serene hub.
+            <h2 className="mt-6 text-3xl font-bold leading-[1.15] tracking-tight">
+              Every feast, quotation, and milestone in one serene hub.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#A5AAC6]">
-              Customers track event progress and post-event payments. Catering
-              Managers coordinate requests and menus. Admins oversee the entire
-              platform.
+            <p className="mt-3 text-sm leading-relaxed text-[#CBD0E8]">
+              Coordinate menus, approve bookings, and verify event completion
+              without switching between scattered chats.
             </p>
           </div>
-          <p className="relative text-xs text-[#A5AAC6]">
-            Zero upfront payments · Secure Stripe checkout after completion
-          </p>
+
+          <div className="relative space-y-3">
+            <div className="rounded-2xl border border-white/15 bg-[#0C0A24]/65 p-4 backdrop-blur-md">
+              <div className="flex items-center gap-2.5 text-xs font-semibold text-[#CFE3AC]">
+                <ShieldCheck className="h-4 w-4 text-[#8FA866]" />
+                <span>Pay only after service completion</span>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#A5AAC6]">
+                Managers confirm availability with zero upfront charge. Secure
+                Stripe checkout unlocks once your event is completed.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-[#A5AAC6]">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#8FA866]" />
+              <span>Trusted by 45+ verified catering teams</span>
+            </div>
+          </div>
         </div>
 
-        {/* Right Form */}
-        <div className="p-6 sm:p-10 lg:col-span-7">
+        {/* Right Sign-In Form */}
+        <div className="flex flex-col justify-center p-6 sm:p-10 lg:col-span-7 lg:p-12">
           <div className="mb-8 flex items-center justify-between">
             <Logo />
             <Link
               href="/sign-up"
-              className="text-xs font-semibold text-primary hover:underline"
+              className="rounded-full border border-border bg-secondary/60 px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 hover:text-primary"
             >
-              Create an account
+              Create account
             </Link>
           </div>
 
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Sign in to your account
+            Welcome back
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Enter your credentials to access your CaterPro dashboard.
+            Sign in with your CaterPro account to manage events and bookings.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+          <form onSubmit={handleSubmit} autoComplete="off" className="mt-7 space-y-4">
             <div>
               <label
-                htmlFor="signin-email"
+                htmlFor="caterpro-signin-email"
                 className="mb-1.5 block text-xs font-semibold text-foreground"
               >
                 Email Address
@@ -115,21 +151,22 @@ function SignInForm() {
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
-                  id="signin-email"
+                  id="caterpro-signin-email"
+                  name="caterpro_email"
                   type="email"
                   required
-                  autoComplete="email"
+                  autoComplete="off"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-4 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
+                  placeholder="host@caterpro.app"
+                  className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground/80 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
                 />
               </div>
             </div>
 
             <div>
               <label
-                htmlFor="signin-password"
+                htmlFor="caterpro-signin-password"
                 className="mb-1.5 block text-xs font-semibold text-foreground"
               >
                 Password
@@ -137,20 +174,21 @@ function SignInForm() {
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
-                  id="signin-password"
+                  id="caterpro-signin-password"
+                  name="caterpro_password"
                   type={showPassword ? "text" : "password"}
                   required
-                  autoComplete="current-password"
+                  autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-11 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
+                  className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-11 text-sm text-foreground placeholder:text-muted-foreground/80 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -164,9 +202,9 @@ function SignInForm() {
             <button
               type="submit"
               disabled={loading}
-              className="glow-amethyst flex h-11 w-full cursor-pointer items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-95 disabled:opacity-60"
+              className="glow-amethyst mt-2 flex h-11 w-full cursor-pointer items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground transition-all hover:opacity-95 active:scale-[0.99] disabled:opacity-60"
             >
-              {loading ? "Signing in..." : "Login"}
+              {loading ? "Signing in..." : "Login to CaterPro"}
             </button>
           </form>
 
