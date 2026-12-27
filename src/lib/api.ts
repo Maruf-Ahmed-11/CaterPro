@@ -4,7 +4,8 @@ export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URI || "").replace(/\/$
 
 export async function apiFetch<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  hasRetried = false
 ): Promise<T> {
   let token =
     typeof window !== "undefined" ? localStorage.getItem("access-token") : null;
@@ -31,6 +32,14 @@ export async function apiFetch<T>(
     ...options,
     headers,
   });
+
+  // Automatically refresh and retry once if cached token is expired/invalid
+  if (res.status === 401 && !hasRetried && typeof window !== "undefined") {
+    const freshToken = await getTokenFromClient(true);
+    if (freshToken && freshToken !== token) {
+      return apiFetch<T>(endpoint, options, true);
+    }
+  }
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));

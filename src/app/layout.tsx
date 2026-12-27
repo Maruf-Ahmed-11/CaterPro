@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -33,9 +34,17 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-200">
-        <Navbar />
+        <Suspense
+          fallback={
+            <header className="sticky top-0 z-50 h-16 w-full border-b border-border/80 bg-background/85 backdrop-blur-xl" />
+          }
+        >
+          <Navbar />
+        </Suspense>
         <main className="flex-grow">{children}</main>
-        <Footer />
+        <Suspense fallback={null}>
+          <Footer />
+        </Suspense>
         <Toaster
           position="top-center"
           toastOptions={{

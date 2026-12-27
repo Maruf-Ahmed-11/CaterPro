@@ -175,6 +175,8 @@ export default function Navbar() {
   const roleLabel = formatRoleLabel(activeUser?.role);
   const initials = getInitials(userName);
   const isDashboard = pathname?.startsWith("/dashboard") ?? false;
+  const isLoginActive = pathname === "/sign-in";
+  const isRegisterActive = pathname === "/sign-up" || !isLoginActive;
 
   const renderUserMenu = () => (
     <div className="relative" ref={dropdownRef}>
@@ -335,13 +337,21 @@ export default function Navbar() {
             <div className="hidden items-center gap-2 sm:flex">
               <Link
                 href="/sign-in"
-                className="rounded-full px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary hover:text-primary"
+                className={`rounded-full px-4 py-2 text-sm transition-all active:scale-[0.98] ${
+                  isLoginActive
+                    ? "glow-amethyst bg-primary font-semibold text-primary-foreground hover:opacity-95"
+                    : "font-medium text-foreground hover:bg-secondary hover:text-primary"
+                }`}
               >
                 Login
               </Link>
               <Link
                 href="/sign-up"
-                className="glow-amethyst rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-95 active:scale-[0.98]"
+                className={`rounded-full px-4 py-2 text-sm transition-all active:scale-[0.98] ${
+                  isRegisterActive
+                    ? "glow-amethyst bg-primary font-semibold text-primary-foreground hover:opacity-95"
+                    : "font-medium text-foreground hover:bg-secondary hover:text-primary"
+                }`}
               >
                 Register
               </Link>
@@ -424,14 +434,22 @@ export default function Navbar() {
               <Link
                 href="/sign-in"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="rounded-xl border border-border bg-background py-2.5 text-center text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+                className={`rounded-xl py-2.5 text-center text-sm transition-all ${
+                  isLoginActive
+                    ? "glow-amethyst bg-primary font-semibold text-primary-foreground hover:opacity-95"
+                    : "border border-border bg-background font-medium text-foreground hover:bg-secondary"
+                }`}
               >
                 Login
               </Link>
               <Link
                 href="/sign-up"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="glow-amethyst rounded-xl bg-primary py-2.5 text-center text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-95"
+                className={`rounded-xl py-2.5 text-center text-sm transition-all ${
+                  isRegisterActive
+                    ? "glow-amethyst bg-primary font-semibold text-primary-foreground hover:opacity-95"
+                    : "border border-border bg-background font-medium text-foreground hover:bg-secondary"
+                }`}
               >
                 Register
               </Link>

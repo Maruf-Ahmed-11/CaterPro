@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { getTokenFromClient } from "@/lib/getTokenFromClient";
 import Logo from "@/components/Logo";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 
@@ -52,6 +53,7 @@ function SignInForm() {
         toast.error(error.message || "Invalid email or password.");
         return;
       }
+      await getTokenFromClient(true);
       toast.success("Welcome back to CaterPro!");
       router.push(callbackUrl);
       router.refresh();

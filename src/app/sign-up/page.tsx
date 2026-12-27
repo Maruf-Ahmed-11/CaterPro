@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { getTokenFromClient } from "@/lib/getTokenFromClient";
 import Logo from "@/components/Logo";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 
@@ -53,6 +54,7 @@ export default function SignUpPage() {
         return;
       }
 
+      await getTokenFromClient(true);
       toast.success("Account created! Welcome to CaterPro.");
       router.push("/dashboard");
       router.refresh();

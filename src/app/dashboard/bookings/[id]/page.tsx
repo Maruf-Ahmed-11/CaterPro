@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, Suspense, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import toast from "react-hot-toast";
@@ -19,7 +19,24 @@ import {
   PaymentStatusBadge,
 } from "@/components/dashboard/StatusBadge";
 
+function BookingDetailsSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="h-5 w-40 animate-pulse rounded-full bg-muted" />
+      <div className="h-96 w-full animate-pulse rounded-3xl border border-border bg-card" />
+    </div>
+  );
+}
+
 export default function BookingDetailsPage() {
+  return (
+    <Suspense fallback={<BookingDetailsSkeleton />}>
+      <BookingDetailsContent />
+    </Suspense>
+  );
+}
+
+function BookingDetailsContent() {
   const params = useParams<{ id: string }>();
   const initialBooking =
     SAMPLE_BOOKINGS.find((b) => b._id === params.id) || SAMPLE_BOOKINGS[0];
