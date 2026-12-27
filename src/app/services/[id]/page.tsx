@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -15,7 +16,37 @@ export function generateStaticParams() {
   return SAMPLE_PACKAGES.map((pkg) => ({ id: pkg._id }));
 }
 
-export default async function PackageDetailsPage({
+function PackageDetailsSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+      <div className="h-5 w-44 animate-pulse rounded-full bg-muted" />
+      <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <div className="space-y-6 lg:col-span-8">
+          <div className="aspect-[16/9] w-full animate-pulse rounded-3xl bg-card" />
+          <div className="h-10 w-2/3 animate-pulse rounded-xl bg-card" />
+          <div className="h-24 w-full animate-pulse rounded-2xl bg-card" />
+        </div>
+        <div className="lg:col-span-4">
+          <div className="h-96 w-full animate-pulse rounded-3xl bg-card" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function PackageDetailsPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense fallback={<PackageDetailsSkeleton />}>
+      <PackageDetailsContent params={params} />
+    </Suspense>
+  );
+}
+
+async function PackageDetailsContent({
   params,
 }: {
   params: Promise<{ id: string }>;
