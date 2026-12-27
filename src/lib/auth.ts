@@ -1,21 +1,36 @@
 import { betterAuth } from "better-auth";
-import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
+import { DB_NAME, mongoClient } from "@/lib/db";
 
-const client = new MongoClient(process.env.MONGODB_URI as string);
-const db = client.db("caterpro");
+const db = mongoClient.db(DB_NAME);
+
+const hasGoogleOAuth = Boolean(
+  process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+);
+
+const trustedOrigins = Array.from(
+  new Set(
+    [
+      "http://localhost:3000",
+      "https://*.vercel.app",
+      process.env.BETTER_AUTH_URL,
+      process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
+      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+    ].filter((origin): origin is string => Boolean(origin))
+  )
+);
 
 export const auth = betterAuth({
+  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL:
+    process.env.BETTER_AUTH_URL ||
+    process.env.NEXT_PUBLIC_BETTER_AUTH_URL ||
+    "http://localhost:3000",
   database: mongodbAdapter(db, {
-    client,
+    client: mongoClient,
   }),
-  trustedOrigins: [
-    "https://*.vercel.app",
-    ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL] : []),
-    ...(process.env.NEXT_PUBLIC_BETTER_AUTH_URL ? [process.env.NEXT_PUBLIC_BETTER_AUTH_URL] : []),
-    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
-  ],
+  trustedOrigins,
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 6,
@@ -42,12 +57,33 @@ export const auth = betterAuth({
       },
     },
   },
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID as string,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          const requestedRole = String(user.role || "customer").toLowerCase();
+          const safeRole = requestedRole === "manager" ? "manager" : "customer";
+          return {
+            data: {
+              ...user,
+              role: safeRole,
+            },
+          };
+        },
+      },
     },
   },
+  ...(hasGoogleOAuth
+    ? {
+        socialProviders: {
+          google: {
+            clientId: process.env.GOOGLE_CLIENT_ID as string,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+            prompt: "select_account",
+          },
+        },
+      }
+    : {}),
   plugins: [jwt()],
   session: {
     cookieCache: {

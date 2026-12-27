@@ -1,28 +1,33 @@
 import { MongoClient, Db } from "mongodb";
 
-const uri = process.env.MONGODB_URI || "";
+export const DB_NAME = "caterpro";
 
-let client: MongoClient;
-let clientPromise: Promise<MongoClient>;
+const uri = process.env.MONGODB_URI;
+
+if (!uri) {
+  throw new Error(
+    "Missing MONGODB_URI environment variable. Please define it in .env."
+  );
+}
 
 declare global {
+  var _mongoClient: MongoClient | undefined;
   var _mongoClientPromise: Promise<MongoClient> | undefined;
 }
 
-if (process.env.NODE_ENV === "development") {
-  if (!global._mongoClientPromise) {
-    client = new MongoClient(uri);
-    global._mongoClientPromise = client.connect();
-  }
-  clientPromise = global._mongoClientPromise;
-} else {
-  client = new MongoClient(uri);
-  clientPromise = client.connect();
-}
+export const mongoClient: MongoClient =
+  process.env.NODE_ENV === "development"
+    ? (global._mongoClient ??= new MongoClient(uri))
+    : new MongoClient(uri);
+
+const clientPromise: Promise<MongoClient> =
+  process.env.NODE_ENV === "development"
+    ? (global._mongoClientPromise ??= mongoClient.connect())
+    : mongoClient.connect();
 
 export async function getDb(): Promise<Db> {
-  const c = await clientPromise;
-  return c.db("caterpro");
+  const client = await clientPromise;
+  return client.db(DB_NAME);
 }
 
 export default clientPromise;
