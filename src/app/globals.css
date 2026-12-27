@@ -12,6 +12,26 @@
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-geist-sans);
 
+  /* CaterPro Surreal Editorial Palette Tokens */
+  --color-void: #0c0a24;
+  --color-void-surface: #141038;
+  --color-void-elevated: #1e184e;
+  --color-cloud: #f2f3f8;
+  --color-cloud-pure: #ffffff;
+  --color-cloud-mist: #e4e7f0;
+  --color-amethyst: #6e3ae0;
+  --color-amethyst-bright: #9463ff;
+  --color-amethyst-deep: #4e22ad;
+  --color-iris: #b89eff;
+  --color-iris-soft: #ede6fd;
+  --color-moss: #4e6034;
+  --color-moss-bright: #8fa866;
+  --color-moss-soft: #ebf0e2;
+  --color-cliff: #5c5f7a;
+
+  /* Semantic UI Tokens */
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -41,6 +61,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -51,62 +72,110 @@
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #09090b;
+  /* ========================================================================= */
+  /* LIGHT MODE: Alabaster Cloud, Midnight Ink & Electric Amethyst             */
+  /* ========================================================================= */
+  --background: #f2f3f8;
+  --foreground: #120f2b;
   --card: #ffffff;
-  --card-foreground: #09090b;
+  --card-foreground: #120f2b;
   --popover: #ffffff;
-  --popover-foreground: #09090b;
-  --primary: #18181b;
-  --primary-foreground: #fafafa;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
-  --destructive: #ef4444;
-  --border: #e4e4e7;
-  --input: #e4e4e7;
-  --ring: #18181b;
+  --popover-foreground: #120f2b;
+
+  --primary: #6e3ae0;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eaf3;
+  --secondary-foreground: #161233;
+  --muted: #e9ebf4;
+  --muted-foreground: #555873;
+  --accent: #ede6fd;
+  --accent-foreground: #4e22ad;
+  --success: #4e6034;
+  --success-foreground: #ffffff;
+  --destructive: #9f1239;
+
+  --border: #d8dce8;
+  --input: #d2d6e4;
+  --ring: #6e3ae0;
   --radius: 0.75rem;
+
+  --chart-1: #6e3ae0;
+  --chart-2: #4e6034;
+  --chart-3: #1e184e;
+  --chart-4: #9463ff;
+  --chart-5: #7d859c;
+
   --sidebar: #ffffff;
-  --sidebar-foreground: #09090b;
-  --sidebar-primary: #18181b;
-  --sidebar-primary-foreground: #fafafa;
-  --sidebar-accent: #f4f4f5;
-  --sidebar-accent-foreground: #18181b;
-  --sidebar-border: #e4e4e7;
-  --sidebar-ring: #18181b;
+  --sidebar-foreground: #120f2b;
+  --sidebar-primary: #6e3ae0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ede6fd;
+  --sidebar-accent-foreground: #4e22ad;
+  --sidebar-border: #d8dce8;
+  --sidebar-ring: #6e3ae0;
+
+  --surreal-glow: radial-gradient(
+    ellipse 65% 50% at 50% 0%,
+    rgba(110, 58, 224, 0.14) 0%,
+    rgba(78, 96, 52, 0.06) 50%,
+    transparent 78%
+  );
+  --surreal-card-shadow:
+    0 10px 30px -12px rgba(12, 10, 36, 0.12),
+    0 0 0 1px rgba(110, 58, 224, 0.06);
 }
 
 .dark {
-  --background: #09090b;
-  --foreground: #fafafa;
-  --card: #18181b;
-  --card-foreground: #fafafa;
-  --popover: #18181b;
-  --popover-foreground: #fafafa;
-  --primary: #fafafa;
-  --primary-foreground: #18181b;
-  --secondary: #27272a;
-  --secondary-foreground: #fafafa;
-  --muted: #27272a;
-  --muted-foreground: #a1a1aa;
-  --accent: #27272a;
-  --accent-foreground: #fafafa;
-  --destructive: #7f1d1d;
-  --border: #27272a;
-  --input: #27272a;
-  --ring: #d4d4d8;
-  --sidebar: #09090b;
-  --sidebar-foreground: #fafafa;
-  --sidebar-primary: #fafafa;
-  --sidebar-primary-foreground: #18181b;
-  --sidebar-accent: #27272a;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: #27272a;
-  --sidebar-ring: #d4d4d8;
+  /* ========================================================================= */
+  /* DARK MODE: Midnight Void Sky, Moonlit Ivory & Luminous Amethyst           */
+  /* ========================================================================= */
+  --background: #0c0a24;
+  --foreground: #eef0f6;
+  --card: #141038;
+  --card-foreground: #eef0f6;
+  --popover: #1a1545;
+  --popover-foreground: #eef0f6;
+
+  --primary: #8b5cf6;
+  --primary-foreground: #0c0a24;
+  --secondary: #1e184e;
+  --secondary-foreground: #eef0f6;
+  --muted: #1b1646;
+  --muted-foreground: #a5aac6;
+  --accent: #271e63;
+  --accent-foreground: #d2c1ff;
+  --success: #8fa866;
+  --success-foreground: #0c0a24;
+  --destructive: #f43f5e;
+
+  --border: #2a235a;
+  --input: #2a235a;
+  --ring: #9463ff;
+
+  --chart-1: #9463ff;
+  --chart-2: #8fa866;
+  --chart-3: #b89eff;
+  --chart-4: #5f6789;
+  --chart-5: #eef0f6;
+
+  --sidebar: #09071d;
+  --sidebar-foreground: #eef0f6;
+  --sidebar-primary: #8b5cf6;
+  --sidebar-primary-foreground: #0c0a24;
+  --sidebar-accent: #1e184e;
+  --sidebar-accent-foreground: #d2c1ff;
+  --sidebar-border: #251f52;
+  --sidebar-ring: #9463ff;
+
+  --surreal-glow: radial-gradient(
+    ellipse 70% 55% at 50% 0%,
+    rgba(139, 92, 246, 0.24) 0%,
+    rgba(78, 96, 52, 0.1) 48%,
+    transparent 78%
+  );
+  --surreal-card-shadow:
+    0 18px 40px -16px rgba(4, 3, 14, 0.72),
+    inset 0 1px 0 rgba(238, 240, 246, 0.08);
 }
 
 @layer base {
@@ -114,13 +183,77 @@
     @apply border-border outline-ring/50;
   }
 
-  body {
-    @apply bg-background text-foreground transition-colors duration-200;
-  }
-
   html {
     @apply font-sans;
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
   }
+
+  body {
+    @apply bg-background text-foreground transition-colors duration-200;
+    background-image: var(--surreal-glow);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+/* ========================================================================= */
+/* Surreal Visual Identity Utility Classes                                   */
+/* ========================================================================= */
+
+.surface-surreal {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--surreal-card-shadow);
+}
+
+.text-amethyst-gradient {
+  background-image: linear-gradient(110deg, #120f2b 0%, #6e3ae0 55%, #4e6034 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.dark .text-amethyst-gradient {
+  background-image: linear-gradient(110deg, #eef0f6 0%, #b89eff 48%, #9463ff 78%, #8fa866 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.glow-amethyst {
+  box-shadow: 0 10px 28px -8px rgba(110, 58, 224, 0.45);
+}
+
+.dark .glow-amethyst {
+  box-shadow: 0 0 28px -4px rgba(148, 99, 255, 0.55);
+}
+
+.badge-moss {
+  background-color: #ebf0e2;
+  color: #3a4a24;
+  border: 1px solid #cdd8ba;
+}
+
+.dark .badge-moss {
+  background-color: rgba(143, 168, 102, 0.16);
+  color: #b7cc94;
+  border: 1px solid rgba(143, 168, 102, 0.35);
+}
+
+.badge-amethyst {
+  background-color: #ede6fd;
+  color: #4e22ad;
+  border: 1px solid #d5c4fb;
+}
+
+.dark .badge-amethyst {
+  background-color: rgba(148, 99, 255, 0.18);
+  color: #d2c1ff;
+  border: 1px solid rgba(148, 99, 255, 0.4);
 }
