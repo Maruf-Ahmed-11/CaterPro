@@ -1,22 +1,30 @@
 "use client";
 
-import { FormEvent, Suspense, useState } from "react";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { Eye, EyeOff, Lock, Mail, Sparkles } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import Logo from "@/components/Logo";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 
 function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const authError = searchParams.get("error");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (authError) {
+      toast.error("Google sign-in could not be completed. Please try again.");
+    }
+  }, [authError]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -42,17 +50,6 @@ function SignInForm() {
       toast.error("Unable to sign in right now. Please try again.");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleGoogleSignIn = async () => {
-    try {
-      await authClient.signIn.social({
-        provider: "google",
-        callbackURL: callbackUrl,
-      });
-    } catch {
-      toast.error("Google sign-in is not available right now.");
     }
   };
 
@@ -179,13 +176,7 @@ function SignInForm() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <button
-            type="button"
-            onClick={handleGoogleSignIn}
-            className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-border bg-background text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
-          >
-            Continue with Google
-          </button>
+          <GoogleSignInButton callbackURL={callbackUrl} />
 
           <p className="mt-6 text-center text-xs text-muted-foreground">
             New to CaterPro?{" "}

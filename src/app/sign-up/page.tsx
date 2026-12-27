@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { ChefHat, Eye, EyeOff, Lock, Mail, User, Users } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import Logo from "@/components/Logo";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 
 type RegisterRole = "customer" | "manager";
 
@@ -198,6 +199,17 @@ export default function SignUpPage() {
               {loading ? "Creating account..." : "Register"}
             </button>
           </form>
+
+          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            <span>or continue with</span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
+
+          <GoogleSignInButton
+            callbackURL="/dashboard"
+            label="Sign up with Google"
+          />
 
           <p className="mt-6 text-center text-xs text-muted-foreground">
             Already have an account?{" "}
