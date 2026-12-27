@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import toast from "react-hot-toast";
@@ -48,6 +48,14 @@ export default function Footer() {
   const pathname = usePathname();
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const [currentYear, setCurrentYear] = useState(2026);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setCurrentYear(new Date().getFullYear());
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   if (pathname?.startsWith("/dashboard")) {
     return null;
@@ -64,8 +72,6 @@ export default function Footer() {
     setEmail("");
     toast.success("Subscribed! Welcome to the CaterPro table.");
   };
-
-  const currentYear = new Date().getFullYear();
 
   return (
     <footer className="relative mt-auto border-t border-border bg-card/90 backdrop-blur-md">
