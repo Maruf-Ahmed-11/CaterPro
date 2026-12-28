@@ -120,7 +120,11 @@ export default function ManagerDashboardView({ userName }: { userName: string })
     setMinGuests(pkg.minGuests);
     setMaxGuests(pkg.maxGuests);
     setShortDescription(pkg.shortDescription || pkg.description || "");
-    setMenuItemsText((pkg.menuItems || []).join("\n"));
+    setMenuItemsText(
+      (pkg.menuItems || [])
+        .map((item) => (typeof item === "string" ? item : item.name))
+        .join("\n")
+    );
     setHighlightsText((pkg.highlights || []).join("\n"));
     setImage(pkg.image || "");
     setShowCreateForm(true);
@@ -195,8 +199,17 @@ export default function ManagerDashboardView({ userName }: { userName: string })
   };
 
   const pendingCount = bookings.filter((b) => b.status === "pending").length;
+  const totalBookingsCount = bookings.length;
   const confirmedCount = bookings.filter((b) => b.status === "confirmed").length;
   const completedCount = bookings.filter((b) => b.status === "completed").length;
+  const paidBookings = bookings.filter((b) => b.paymentStatus === "paid");
+  const totalRevenue = paidBookings.reduce(
+    (sum, b) => sum + Number(b.totalAmount || 0),
+    0
+  );
+  const awaitingPaymentCount = bookings.filter(
+    (b) => b.status === "completed" && b.paymentStatus === "unpaid"
+  ).length;
 
   return (
     <div className="space-y-8">
@@ -294,7 +307,7 @@ export default function ManagerDashboardView({ userName }: { userName: string })
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                Price Per Guest ($)
+                Price Per Person (BDT ৳)
               </label>
               <input
                 type="number"
@@ -393,24 +406,60 @@ export default function ManagerDashboardView({ userName }: { userName: string })
         </form>
       )}
 
-      {/* KPI Row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Dashboard Overview (6 KPI Cards) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[
-          { label: "Pending Requests", value: pendingCount, icon: Clock },
-          { label: "Confirmed Events", value: confirmedCount, icon: CalendarCheck },
+          { label: "Total Catering Packages", value: packages.length, icon: Package },
+          { label: "Total Booking Requests", value: totalBookingsCount, icon: Clock },
+          { label: "Confirmed Bookings", value: confirmedCount, icon: CalendarCheck },
           { label: "Completed Events", value: completedCount, icon: ChefHat },
-          { label: "My Packages", value: packages.length, icon: Package },
+          { label: "Total Revenue", value: `৳${totalRevenue.toLocaleString()}`, icon: Check },
+          {
+            label: "Completed Awaiting Payment",
+            value: awaitingPaymentCount,
+            icon: Clock,
+          },
         ].map(({ label, value, icon: Icon }) => (
           <div key={label} className="surface-surreal rounded-2xl p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {label}
               </p>
-              <Icon className="h-4 w-4 text-success" />
+              <Icon className="h-4 w-4 shrink-0 text-success" />
             </div>
             <p className="mt-3 text-3xl font-bold text-foreground">{value}</p>
           </div>
         ))}
+      </div>
+
+      {/* Payment & Revenue Overview */}
+      <div className="surface-surreal rounded-3xl p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+          <h2 className="text-base font-bold text-foreground">
+            Payment & Revenue Overview
+          </h2>
+          <span className="badge-moss rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+            {pendingCount} pending review
+          </span>
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl bg-secondary/60 p-5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Total Revenue Received
+            </p>
+            <p className="mt-2 text-3xl font-bold text-foreground">
+              ৳{totalRevenue.toLocaleString()} BDT
+            </p>
+          </div>
+          <div className="rounded-2xl bg-secondary/60 p-5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Successful Transactions
+            </p>
+            <p className="mt-2 text-3xl font-bold text-foreground">
+              {paidBookings.length}
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Incoming Bookings Table */}
@@ -453,7 +502,7 @@ export default function ManagerDashboardView({ userName }: { userName: string })
                         {booking.packageTitle}
                       </Link>
                       <p className="text-xs text-muted-foreground">
-                        ${booking.totalAmount.toLocaleString()}
+                        ৳{booking.totalAmount.toLocaleString()}
                       </p>
                     </td>
                     <td className="px-6 py-4 text-muted-foreground">
@@ -549,7 +598,7 @@ export default function ManagerDashboardView({ userName }: { userName: string })
                     {pkg.title}
                   </Link>
                   <p className="text-xs text-muted-foreground">
-                    {pkg.category} · ${pkg.pricePerGuest}/guest · {pkg.minGuests}–{pkg.maxGuests} guests
+                    {pkg.category} · ৳{pkg.pricePerGuest.toLocaleString()}/person · {pkg.minGuests}–{pkg.maxGuests} guests
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

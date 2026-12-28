@@ -145,7 +145,7 @@ export default function AdminDashboardView({ userName }: { userName: string }) {
           { label: "Users & Managers", value: users.length, icon: Users },
           { label: "Service Categories", value: categories.length, icon: FolderKanban },
           { label: "Listed Packages", value: packages.length, icon: ChefHat },
-          { label: "Verified Payments", value: `$${totalRevenue.toLocaleString()}`, icon: ShieldCheck },
+          { label: "Verified Payments", value: `৳${totalRevenue.toLocaleString()}`, icon: ShieldCheck },
         ].map(({ label, value, icon: Icon }) => (
           <div key={label} className="surface-surreal rounded-2xl p-5">
             <div className="flex items-center justify-between">
