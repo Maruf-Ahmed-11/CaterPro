@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   BadgeDollarSign,
@@ -199,7 +200,12 @@ export default function HomePage() {
         />
 
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-12 lg:px-8">
-          <div className="lg:col-span-7">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: "easeOut" }}
+            className="lg:col-span-7"
+          >
             <span className="badge-amethyst inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold tracking-wide">
               <Sparkles className="h-3.5 w-3.5" />
               <span>Centralized Catering Service Management</span>
@@ -250,9 +256,14 @@ export default function HomePage() {
                 Stripe checkout after completion
               </span>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="relative lg:col-span-5">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
+            className="relative lg:col-span-5"
+          >
             <div className="surface-surreal relative overflow-hidden rounded-3xl p-3">
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl">
                 <Image
@@ -290,7 +301,7 @@ export default function HomePage() {
                     </div>
                     {featuredPkg && (
                       <span className="rounded-full bg-[#8FA866]/20 px-3 py-1 text-xs font-semibold text-[#CFE3AC] ring-1 ring-[#8FA866]/40">
-                        ${featuredPkg.pricePerGuest} / guest
+                        ৳{featuredPkg.pricePerGuest.toLocaleString()} / person
                       </span>
                     )}
                   </div>
@@ -313,33 +324,42 @@ export default function HomePage() {
             {/* Rotating Secondary Package Preview (no overlap, cycles every 3.5s) */}
             {activeSecondary && (
               <div className="surface-surreal mt-4 overflow-hidden rounded-2xl p-2.5 transition-all hover:border-primary/50">
-                <Link
-                  href={`/services/${activeSecondary._id}`}
-                  className="group flex items-center gap-3.5"
-                >
-                  <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl">
-                    <Image
-                      key={activeSecondary._id}
-                      src={activeSecondary.image}
-                      alt={activeSecondary.title}
-                      fill
-                      unoptimized
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
-                      {activeSecondary.category}
-                    </p>
-                    <p className="truncate text-sm font-bold text-foreground group-hover:text-primary">
-                      {activeSecondary.title}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      ${activeSecondary.pricePerGuest} / guest · {activeSecondary.minGuests}–{activeSecondary.maxGuests} guests
-                    </p>
-                  </div>
-                  <ArrowRight className="mr-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
-                </Link>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeSecondary._id}
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
+                  >
+                    <Link
+                      href={`/services/${activeSecondary._id}`}
+                      className="group flex items-center gap-3.5"
+                    >
+                      <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl">
+                        <Image
+                          src={activeSecondary.image}
+                          alt={activeSecondary.title}
+                          fill
+                          unoptimized
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
+                          {activeSecondary.category}
+                        </p>
+                        <p className="truncate text-sm font-bold text-foreground group-hover:text-primary">
+                          {activeSecondary.title}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          ৳{activeSecondary.pricePerGuest.toLocaleString()} / person · {activeSecondary.minGuests}–{activeSecondary.maxGuests} guests
+                        </p>
+                      </div>
+                      <ArrowRight className="mr-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+                    </Link>
+                  </motion.div>
+                </AnimatePresence>
 
                 {secondaryPackages.length > 1 && (
                   <div className="mt-2.5 flex items-center justify-center gap-1.5">
@@ -363,7 +383,7 @@ export default function HomePage() {
                 )}
               </div>
             )}
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -549,14 +569,16 @@ export default function HomePage() {
                     <h3 className="mt-2.5 text-lg font-bold tracking-tight text-foreground group-hover:text-primary">
                       {pkg.title}
                     </h3>
-                    <p className="mt-1.5 line-clamp-2 flex-1 text-sm text-muted-foreground">
-                      {pkg.shortDescription}
-                    </p>
+                    <div className="mt-1.5 flex-1">
+                      <p className="line-clamp-2 text-sm text-muted-foreground">
+                        {pkg.shortDescription}
+                      </p>
+                    </div>
 
                     <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3.5">
                       <div>
                         <span className="text-lg font-bold text-foreground">
-                          ${pkg.pricePerGuest}
+                          ৳{pkg.pricePerGuest.toLocaleString()}
                         </span>
                         <span className="text-xs text-muted-foreground"> / person</span>
                       </div>
@@ -683,7 +705,13 @@ export default function HomePage() {
       {/* REVIEWS */}
       {reviews.length > 0 && (
         <section className="border-t border-border/70 bg-secondary/30">
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
+            className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8"
+          >
             <span className="badge-moss inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
               Verified Reviews
             </span>
@@ -693,7 +721,10 @@ export default function HomePage() {
 
             <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
               {reviews.map((review) => (
-                <figure key={review._id} className="surface-surreal rounded-3xl p-6">
+                <figure
+                  key={review._id}
+                  className="surface-surreal rounded-3xl p-6 transition-transform duration-300 hover:-translate-y-1 hover:border-primary/50"
+                >
                   <div className="flex items-center gap-1 text-primary">
                     {Array.from({ length: review.rating }).map((_, idx) => (
                       <Star
@@ -714,9 +745,60 @@ export default function HomePage() {
                 </figure>
               ))}
             </div>
-          </div>
+          </motion.div>
         </section>
       )}
+
+      {/* PARTNER CTA */}
+      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.55, ease: "easeOut" }}
+          className="relative overflow-hidden rounded-[2rem] border border-primary/30 bg-[#0C0A24] px-6 py-14 text-center text-[#EEF0F6] sm:px-12 lg:py-16"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#8B5CF6]/30 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-[#8FA866]/25 blur-3xl"
+          />
+          <div className="relative mx-auto max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8FA866]/45 bg-[#8FA866]/15 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#CFE3AC]">
+              <Sparkles className="h-3.5 w-3.5" />
+              For Catering Businesses
+            </span>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+              Bring your culinary team onto CaterPro
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#CBD0E8] sm:text-base">
+              Publish custom packages, manage customer requests from one calm
+              studio, and receive verified Stripe payments after every completed
+              event.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3.5">
+              <Link
+                href={canPublish ? "/dashboard" : "/contact"}
+                className="glow-amethyst inline-flex h-12 items-center gap-2 rounded-full bg-[#8B5CF6] px-7 text-sm font-semibold text-[#0C0A24] transition-transform hover:scale-[1.02] hover:opacity-95"
+              >
+                <span>
+                  {canPublish ? "Open Manager Studio" : "Become a Catering Partner"}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/services"
+                className="inline-flex h-12 items-center rounded-full border border-white/20 bg-white/5 px-7 text-sm font-semibold text-[#EEF0F6] transition-colors hover:bg-white/10"
+              >
+                Explore Catering Services
+              </Link>
+            </div>
+          </div>
+        </motion.div>
+      </section>
     </div>
   );
 }
