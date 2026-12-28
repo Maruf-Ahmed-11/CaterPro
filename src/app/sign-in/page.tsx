@@ -28,29 +28,50 @@ function SignInForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (authError) {
-      toast.error("Google sign-in could not be completed. Please try again.");
+      const msg = "Google sign-in could not be completed. Please try again.";
+      toast.error(msg);
+      const frame = window.requestAnimationFrame(() => setFormError(msg));
+      return () => window.cancelAnimationFrame(frame);
     }
   }, [authError]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!email.trim() || !password) {
-      toast.error("Please enter your email and password.");
+    setFormError("");
+    const trimmedEmail = email.trim().toLowerCase();
+
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      const msg = "Please enter a valid registered email address.";
+      setFormError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (!password) {
+      const msg = "Please enter your password.";
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
 
     setLoading(true);
     try {
       const { error } = await authClient.signIn.email({
-        email: email.trim(),
+        email: trimmedEmail,
         password,
       });
       if (error) {
-        toast.error(error.message || "Invalid email or password.");
+        const raw = (error.message || "").toLowerCase();
+        const msg =
+          raw.includes("invalid") || raw.includes("credential") || raw.includes("password")
+            ? "Invalid email or password. Please check your credentials and try again."
+            : error.message || "Invalid email or password.";
+        setFormError(msg);
+        toast.error(msg);
         return;
       }
       await getTokenFromClient(true);
@@ -58,7 +79,9 @@ function SignInForm() {
       router.push(callbackUrl);
       router.refresh();
     } catch {
-      toast.error("Unable to sign in right now. Please try again.");
+      const msg = "Unable to reach the authentication server. Please try again.";
+      setFormError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -143,6 +166,14 @@ function SignInForm() {
           </p>
 
           <form onSubmit={handleSubmit} autoComplete="off" className="mt-7 space-y-4">
+            {formError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive"
+              >
+                {formError}
+              </div>
+            )}
             <div>
               <label
                 htmlFor="caterpro-signin-email"
