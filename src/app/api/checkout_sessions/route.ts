@@ -60,7 +60,20 @@ export async function POST(req: Request) {
     }
 
     const packageTitle = String(booking.packageTitle || "Catering Service");
-    const amount = Number(booking.totalAmount || 0);
+    const guestCount = Number(booking.guestCount || 0);
+
+    // Recompute authoritative total strictly from MongoDB package price × guest count
+    const pkgObjectId = toObjectId(String(booking.packageId || ""));
+    const pkgDoc = pkgObjectId
+      ? await db.collection("packages").findOne({ _id: pkgObjectId })
+      : null;
+    const unitPricePerGuest = pkgDoc
+      ? Number(pkgDoc.pricePerGuest || 0)
+      : guestCount > 0
+        ? Number(booking.totalAmount || 0) / guestCount
+        : 0;
+    const amount = Math.round(unitPricePerGuest * guestCount);
+
     if (!Number.isFinite(amount) || amount <= 0) {
       return NextResponse.json(
         { error: "Invalid booking amount." },
@@ -74,10 +87,10 @@ export async function POST(req: Request) {
       line_items: [
         {
           price_data: {
-            currency: "usd",
+            currency: "bdt",
             product_data: {
               name: `${packageTitle} (Booking #${bookingId})`,
-              description: "Full catering service payment after event completion.",
+              description: `${guestCount} guests × ${unitPricePerGuest.toLocaleString()} BDT per person.`,
             },
             unit_amount: Math.round(amount * 100),
           },

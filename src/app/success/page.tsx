@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -31,10 +31,11 @@ function SuccessContent() {
   );
   const [payment, setPayment] = useState<VerifiedPayment | null>(null);
 
-  useEffect(() => {
-    if (!sessionId) return;
+  const hasRequestedRef = useRef(false);
 
-    let cancelled = false;
+  useEffect(() => {
+    if (!sessionId || hasRequestedRef.current) return;
+    hasRequestedRef.current = true;
 
     const verifyPayment = async () => {
       try {
@@ -44,8 +45,6 @@ function SuccessContent() {
           body: JSON.stringify({ sessionId }),
         });
         const data = await res.json();
-
-        if (cancelled) return;
 
         if (!res.ok || !data.success) {
           setStatus("error");
@@ -62,17 +61,12 @@ function SuccessContent() {
         });
         setStatus("success");
       } catch {
-        if (!cancelled) {
-          setStatus("error");
-          setErrorMessage("Network error while verifying payment.");
-        }
+        setStatus("error");
+        setErrorMessage("Network error while verifying payment.");
       }
     };
 
-    verifyPayment();
-    return () => {
-      cancelled = true;
-    };
+    void verifyPayment();
   }, [sessionId]);
 
   if (status === "loading") {
@@ -154,7 +148,7 @@ function SuccessContent() {
           <div className="flex justify-between gap-4">
             <span className="text-muted-foreground">Amount Paid</span>
             <span className="font-bold text-foreground">
-              ${payment.amount.toLocaleString()} {payment.currency || "USD"}
+              ৳{payment.amount.toLocaleString()} {payment.currency || "BDT"}
             </span>
           </div>
         )}

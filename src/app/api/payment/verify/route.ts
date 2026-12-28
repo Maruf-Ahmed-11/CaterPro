@@ -59,13 +59,30 @@ export async function POST(req: Request) {
         ? checkoutSession.payment_intent
         : checkoutSession.payment_intent?.id || checkoutSession.id;
     const amount = (checkoutSession.amount_total || 0) / 100;
-    const currency = (checkoutSession.currency || "usd").toUpperCase();
+    const currency = (checkoutSession.currency || "bdt").toUpperCase();
 
     const db = await getDb();
     const paymentsCollection = db.collection("payments");
     const bookingsCollection = db.collection("bookings");
 
-    // 3. Idempotent / anti-replay check
+    // 3. Atomic anti-replay & idempotent upsert (safe under concurrent requests)
+    const paymentRecord = {
+      sessionId: checkoutSession.id,
+      paymentIntentId,
+      bookingId,
+      packageTitle,
+      userId: checkoutSession.metadata?.userId || authSession?.user?.id || "",
+      userEmail: effectiveEmail,
+      customerEmail:
+        checkoutSession.customer_details?.email ||
+        checkoutSession.customer_email ||
+        effectiveEmail,
+      amount,
+      currency,
+      paymentStatus: "paid",
+      paidAt: new Date(),
+    };
+
     const existingPayment = await paymentsCollection.findOne({ sessionId });
     if (existingPayment) {
       if (
@@ -92,25 +109,13 @@ export async function POST(req: Request) {
       });
     }
 
-    // 4. Record payment in MongoDB
-    const paymentRecord = {
-      sessionId: checkoutSession.id,
-      paymentIntentId,
-      bookingId,
-      packageTitle,
-      userId: checkoutSession.metadata?.userId || authSession?.user?.id || "",
-      userEmail: effectiveEmail,
-      customerEmail:
-        checkoutSession.customer_details?.email ||
-        checkoutSession.customer_email ||
-        effectiveEmail,
-      amount,
-      currency,
-      paymentStatus: "paid",
-      paidAt: new Date(),
-    };
-
-    await paymentsCollection.insertOne(paymentRecord);
+    // 4. Atomically insert only if sessionId does not exist yet
+    const upsertResult = await paymentsCollection.updateOne(
+      { sessionId },
+      { $setOnInsert: paymentRecord },
+      { upsert: true }
+    );
+    const alreadyVerified = upsertResult.upsertedCount === 0;
 
     // 5. Update matching booking document in MongoDB
     if (bookingId) {
@@ -131,7 +136,10 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: "Payment verified and booking marked as Paid!",
+      alreadyVerified,
+      message: alreadyVerified
+        ? "Payment already verified."
+        : "Payment verified and booking marked as Paid!",
       bookingId,
       packageTitle,
       paymentIntentId,
