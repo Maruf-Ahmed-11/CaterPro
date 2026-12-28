@@ -5,12 +5,19 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowRight,
+  BadgeDollarSign,
+  Briefcase,
+  Cake,
   CalendarCheck,
   CheckCircle2,
   CreditCard,
+  Heart,
+  Layers,
+  Lock,
   ShieldCheck,
   Sparkles,
   Star,
+  Trees,
   Users,
   UtensilsCrossed,
 } from "lucide-react";
@@ -48,6 +55,92 @@ const WORKFLOW_STEPS = [
   },
 ];
 
+const POPULAR_CATEGORIES = [
+  {
+    name: "Wedding Catering",
+    filterKey: "Wedding",
+    description:
+      "Multi-course banquets, live carving stations, and synchronized reception service.",
+    icon: Heart,
+  },
+  {
+    name: "Corporate Catering",
+    filterKey: "Corporate",
+    description:
+      "Executive luncheons, summit buffets, and punctual artisan coffee breaks.",
+    icon: Briefcase,
+  },
+  {
+    name: "Birthday Party Catering",
+    filterKey: "Birthday",
+    description:
+      "Vibrant grazing spreads, shareable small plates, and custom dessert bars.",
+    icon: Cake,
+  },
+  {
+    name: "Outdoor Event Catering",
+    filterKey: "Outdoor",
+    description:
+      "Garden soirées, rooftop BBQ grills, and weather-ready mobile kitchen setups.",
+    icon: Trees,
+  },
+  {
+    name: "Family Gathering Catering",
+    filterKey: "Family",
+    description:
+      "Warm, comforting dishes tailored for anniversaries, reunions, and home feasts.",
+    icon: Users,
+  },
+];
+
+function getCategoryIcon(name: string) {
+  const lower = name.toLowerCase();
+  if (lower.includes("wedding") || lower.includes("bridal")) return Heart;
+  if (lower.includes("corp") || lower.includes("office") || lower.includes("gala")) return Briefcase;
+  if (lower.includes("birth") || lower.includes("party")) return Cake;
+  if (lower.includes("outdoor") || lower.includes("bbq") || lower.includes("garden")) return Trees;
+  if (lower.includes("family") || lower.includes("private") || lower.includes("social")) return Users;
+  return UtensilsCrossed;
+}
+
+const WHY_CHOOSE_ITEMS = [
+  {
+    title: "Verified Catering Partners",
+    description:
+      "Every Catering Manager is reviewed and authorized by an Admin before publishing menus or accepting events.",
+    icon: ShieldCheck,
+    accent: "amethyst" as const,
+  },
+  {
+    title: "Flexible Catering Packages",
+    description:
+      "From intimate 10-guest dinners to 600-guest wedding banquets, pick guest ranges and add custom dietary notes.",
+    icon: Layers,
+    accent: "moss" as const,
+  },
+  {
+    title: "Transparent Pricing",
+    description:
+      "Clear per-person rates and full included menu lists upfront — zero hidden surcharges or surprise quotations.",
+    icon: BadgeDollarSign,
+    accent: "amethyst" as const,
+  },
+  {
+    title: "Easy Booking Management",
+    description:
+      "Track requests from Pending to Confirmed, In Progress, and Completed inside dedicated role-based dashboards.",
+    icon: CalendarCheck,
+    accent: "moss" as const,
+  },
+  {
+    title: "Secure Online Payments",
+    description:
+      "No upfront deposit required. Settle the full quotation securely through Stripe only after event completion.",
+    icon: Lock,
+    accent: "amethyst" as const,
+  },
+];
+
 export default function HomePage() {
   const { data: session } = authClient.useSession();
   const userRole = String(
@@ -69,8 +162,8 @@ export default function HomePage() {
       fetch("/api/reviews").then((r) => r.json()).catch(() => ({ reviews: [] })),
     ])
       .then(([pkgData, catData, revData]) => {
-        setPackages(Array.isArray(pkgData.packages) ? pkgData.packages.slice(0, 6) : []);
-        setCategories(Array.isArray(catData.categories) ? catData.categories.slice(0, 4) : []);
+        setPackages(Array.isArray(pkgData.packages) ? pkgData.packages : []);
+        setCategories(Array.isArray(catData.categories) ? catData.categories : []);
         setReviews(Array.isArray(revData.reviews) ? revData.reviews.slice(0, 3) : []);
       })
       .finally(() => setPackagesLoading(false));
@@ -274,50 +367,87 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* EVENT CATEGORIES */}
-      {categories.length > 0 && (
-        <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <span className="badge-moss inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
-                Occasions
-              </span>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground">
-                Service categories
-              </h2>
-            </div>
-            <Link
-              href="/services"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-            >
-              <span>Browse all packages</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+      {/* POPULAR CATERING CATEGORIES */}
+      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <span className="badge-moss inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
+              Popular Occasions
+            </span>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground">
+              Popular Catering Categories
+            </h2>
+            <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+              Select an occasion to browse tailored catering packages, sample menus, and per-person pricing.
+            </p>
           </div>
+          <Link
+            href="/services"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+          >
+            <span>Browse all packages</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {categories.map((category) => (
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {(categories.length > 0
+            ? categories.map((cat) => ({
+                key: cat._id || cat.slug,
+                name: cat.name,
+                filterKey: cat.name,
+                description:
+                  cat.description ||
+                  `Explore curated ${cat.name.toLowerCase()} catering packages and menus.`,
+                icon: getCategoryIcon(cat.name),
+                count: packages.filter(
+                  (p) => p.category.toLowerCase() === cat.name.toLowerCase()
+                ).length,
+              }))
+            : POPULAR_CATEGORIES.map((item) => ({
+                key: item.name,
+                name: item.name,
+                filterKey: item.filterKey,
+                description: item.description,
+                icon: item.icon,
+                count: packages.filter((p) =>
+                  p.category.toLowerCase().includes(item.filterKey.toLowerCase())
+                ).length,
+              }))
+          )
+            .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+            .slice(0, 5)
+            .map((item) => {
+            const Icon = item.icon;
+            return (
               <Link
-                key={category._id || category.slug}
-                href={`/services?category=${encodeURIComponent(category.name)}`}
-                className="surface-surreal group rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:border-primary/50"
+                key={item.key}
+                href={`/services?category=${encodeURIComponent(item.filterKey)}`}
+                className="surface-surreal group flex h-full flex-col rounded-3xl p-5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/50"
               >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-foreground transition-colors group-hover:text-primary">
-                    {category.name}
-                  </h3>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent text-accent-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="badge-amethyst rounded-full px-2.5 py-0.5 text-[10px] font-bold">
+                    {item.count} {item.count === 1 ? "pkg" : "pkgs"}
+                  </span>
                 </div>
-                {category.description && (
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {category.description}
-                  </p>
-                )}
+                <h3 className="mt-4 text-base font-bold leading-snug text-foreground transition-colors group-hover:text-primary">
+                  {item.name}
+                </h3>
+                <p className="mt-2 flex-1 text-xs leading-relaxed text-muted-foreground">
+                  {item.description}
+                </p>
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                  <span>Explore</span>
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                </span>
               </Link>
-            ))}
-          </div>
-        </section>
-      )}
+            );
+          })}
+        </div>
+      </section>
 
       {/* FEATURED PACKAGES */}
       <section className="border-y border-border/70 bg-secondary/35">
@@ -500,6 +630,52 @@ export default function HomePage() {
                 </p>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* WHY CHOOSE CATERPRO */}
+      <section className="border-t border-border/70 bg-secondary/30">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="max-w-2xl">
+            <span className="badge-moss inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
+              Platform Advantages
+            </span>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              Why Choose CaterPro?
+            </h2>
+            <p className="mt-2.5 text-sm text-muted-foreground sm:text-base">
+              Built to remove guesswork for event hosts while giving culinary teams an organized studio.
+            </p>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-6">
+            {WHY_CHOOSE_ITEMS.map((item, idx) => {
+              const Icon = item.icon;
+              const colSpan = idx < 3 ? "lg:col-span-2" : "lg:col-span-3";
+              return (
+                <div
+                  key={item.title}
+                  className={`surface-surreal group rounded-3xl p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 ${colSpan}`}
+                >
+                  <span
+                    className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 ${
+                      item.accent === "moss"
+                        ? "bg-[#ebf0e2] text-success dark:bg-[#8FA866]/15"
+                        : "bg-accent text-accent-foreground"
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <h3 className="mt-5 text-lg font-bold text-foreground">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {item.description}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
