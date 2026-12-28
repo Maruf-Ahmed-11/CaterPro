@@ -41,7 +41,7 @@ export const auth = betterAuth({
         type: "string",
         required: false,
         defaultValue: "customer",
-        input: true,
+        input: false,
       },
       phone: {
         type: "string",
@@ -61,12 +61,12 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
-          const requestedRole = String(user.role || "customer").toLowerCase();
-          const safeRole = requestedRole === "manager" ? "manager" : "customer";
+          // Enforce default Customer role on all public & Google sign-ups.
+          // Managers are promoted by Admin; first Admin uses server-verified /api/auth/setup-admin.
           return {
             data: {
               ...user,
-              role: safeRole,
+              role: "customer",
             },
           };
         },
