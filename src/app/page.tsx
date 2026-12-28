@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -11,47 +14,87 @@ import {
   Users,
   UtensilsCrossed,
 } from "lucide-react";
-import {
-  SAMPLE_CATEGORIES,
-  SAMPLE_PACKAGES,
-  SAMPLE_REVIEWS,
-} from "@/lib/sample-data";
+import { authClient } from "@/lib/auth-client";
+import type { CateringPackage, Category, Review } from "@/types";
 
 const WORKFLOW_STEPS = [
   {
     step: "01",
-    title: "Explore & Select",
+    title: "Explore catering packages",
     description:
-      "Compare verified catering packages with transparent per-guest pricing and full menu breakdowns.",
+      "Browse verified menus with transparent per-person pricing, dishes, and guest limits.",
     icon: UtensilsCrossed,
   },
   {
     step: "02",
-    title: "Request Booking",
+    title: "Submit your event requirements",
     description:
-      "Submit your event date, venue, guest count, and dietary notes. No upfront payment required.",
+      "Share your event date, venue, expected guests, and dietary notes with zero upfront payment.",
     icon: CalendarCheck,
   },
   {
     step: "03",
-    title: "Service Delivered",
+    title: "Confirm your quotation",
     description:
-      "Your Catering Manager confirms availability, prepares the menu, and marks the event Completed.",
+      "Your Catering Manager reviews availability, accepts your booking, and tracks preparation.",
     icon: CheckCircle2,
   },
   {
     step: "04",
-    title: "Pay & Review",
+    title: "Enjoy your event",
     description:
-      "Settle the full invoice securely after completion via Stripe, then share your dining review.",
-    icon: CreditCard,
+      "Celebrate stress-free, pay securely via Stripe once completed, and leave a verified review.",
+    icon: Sparkles,
   },
 ];
 
 export default function HomePage() {
+  const { data: session } = authClient.useSession();
+  const userRole = String(
+    (session?.user as { role?: string } | undefined)?.role || ""
+  ).toLowerCase();
+  const isLoggedIn = Boolean(session?.user);
+  const canPublish = userRole === "manager" || userRole === "admin";
+
+  const [packages, setPackages] = useState<CateringPackage[]>([]);
+  const [packagesLoading, setPackagesLoading] = useState(true);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [secondaryIdx, setSecondaryIdx] = useState(0);
+
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/packages").then((r) => r.json()).catch(() => ({ packages: [] })),
+      fetch("/api/categories").then((r) => r.json()).catch(() => ({ categories: [] })),
+      fetch("/api/reviews").then((r) => r.json()).catch(() => ({ reviews: [] })),
+    ])
+      .then(([pkgData, catData, revData]) => {
+        setPackages(Array.isArray(pkgData.packages) ? pkgData.packages.slice(0, 6) : []);
+        setCategories(Array.isArray(catData.categories) ? catData.categories.slice(0, 4) : []);
+        setReviews(Array.isArray(revData.reviews) ? revData.reviews.slice(0, 3) : []);
+      })
+      .finally(() => setPackagesLoading(false));
+  }, []);
+
+  const featuredPkg = packages[0];
+  const secondaryPackages = packages.length > 1 ? packages.slice(1) : packages;
+
+  useEffect(() => {
+    if (secondaryPackages.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setSecondaryIdx((prev) => (prev + 1) % secondaryPackages.length);
+    }, 3500);
+    return () => window.clearInterval(timer);
+  }, [secondaryPackages.length]);
+
+  const activeSecondary =
+    secondaryPackages.length > 0
+      ? secondaryPackages[secondaryIdx % secondaryPackages.length]
+      : null;
+
   return (
     <div className="flex flex-col">
-      {/* HERO SECTION — High-Contrast Surreal Midnight/Cloud Editorial Split */}
+      {/* HERO SECTION */}
       <section className="relative overflow-hidden border-b border-border/70">
         <div
           aria-hidden="true"
@@ -91,36 +134,40 @@ export default function HomePage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                href="/sign-up"
+                href={canPublish ? "/dashboard" : "/contact"}
                 className="inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card px-7 text-sm font-semibold text-foreground transition-colors hover:border-primary/50 hover:text-primary"
               >
-                <span>Host or List Catering</span>
+                <span>
+                  {canPublish ? "Open Manager Studio" : "Become a Catering Partner"}
+                </span>
               </Link>
             </div>
 
-            <div className="mt-10 flex flex-wrap items-center gap-6 border-t border-border/80 pt-6 text-xs text-muted-foreground sm:gap-10">
-              <div>
-                <p className="text-xl font-bold text-foreground">45+</p>
-                <p>Verified Culinary Teams</p>
-              </div>
-              <div>
-                <p className="text-xl font-bold text-foreground">1,200+</p>
-                <p>Events Delivered</p>
-              </div>
-              <div>
-                <p className="text-xl font-bold text-foreground">4.9 / 5</p>
-                <p>Average Host Rating</p>
-              </div>
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t border-border/80 pt-6 text-xs font-medium text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-success" />
+                Zero upfront booking deposit
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-primary" />
+                Admin-verified catering teams
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CreditCard className="h-4 w-4 text-primary" />
+                Stripe checkout after completion
+              </span>
             </div>
           </div>
 
-          {/* Right: Editorial Visual Frame */}
-          <div className="lg:col-span-5">
+          <div className="relative lg:col-span-5">
             <div className="surface-surreal relative overflow-hidden rounded-3xl p-3">
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl">
                 <Image
-                  src="https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1000&q=80"
-                  alt="Curated banquet catering spread"
+                  src={
+                    featuredPkg?.image ||
+                    "https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1000&q=80"
+                  }
+                  alt={featuredPkg?.title || "Curated banquet catering spread"}
                   fill
                   unoptimized
                   priority
@@ -128,80 +175,149 @@ export default function HomePage() {
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#0C0A24]/90 via-[#0C0A24]/20 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-[#0C0A24]/92 via-[#0C0A24]/25 to-transparent"
                 />
 
-                <div className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/15 bg-[#0C0A24]/80 p-4 text-[#EEF0F6] backdrop-blur-md">
+                {featuredPkg && (
+                  <span className="badge-photo absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.07em]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                    {featuredPkg.category}
+                  </span>
+                )}
+
+                <div className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/15 bg-[#0C0A24]/82 p-4 text-[#EEF0F6] backdrop-blur-md">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-[11px] font-semibold uppercase tracking-widest text-[#B89EFF]">
-                        Featured Signature Menu
+                        {featuredPkg ? "Featured Live Package" : "Pay After Completion"}
                       </p>
                       <p className="mt-0.5 text-base font-bold">
-                        Royal Midnight Banquet
+                        {featuredPkg?.title || "Events Served Without Friction"}
                       </p>
                     </div>
-                    <span className="rounded-full bg-[#8FA866]/20 px-3 py-1 text-xs font-semibold text-[#CFE3AC] ring-1 ring-[#8FA866]/40">
-                      $28 / guest
-                    </span>
+                    {featuredPkg && (
+                      <span className="rounded-full bg-[#8FA866]/20 px-3 py-1 text-xs font-semibold text-[#CFE3AC] ring-1 ring-[#8FA866]/40">
+                        ${featuredPkg.pricePerGuest} / guest
+                      </span>
+                    )}
                   </div>
                   <div className="mt-3 flex items-center justify-between text-xs text-[#A5AAC6]">
                     <span className="inline-flex items-center gap-1">
                       <Users className="h-3.5 w-3.5 text-[#B89EFF]" />
-                      100–600 guests
+                      {featuredPkg
+                        ? `${featuredPkg.minGuests}–${featuredPkg.maxGuests} guests`
+                        : "Weddings · Corporate · Private"}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <ShieldCheck className="h-3.5 w-3.5 text-[#8FA866]" />
-                      Pay after completion
+                      Verified checkout
                     </span>
                   </div>
                 </div>
               </div>
             </div>
+
+            {/* Rotating Secondary Package Preview (no overlap, cycles every 3.5s) */}
+            {activeSecondary && (
+              <div className="surface-surreal mt-4 overflow-hidden rounded-2xl p-2.5 transition-all hover:border-primary/50">
+                <Link
+                  href={`/services/${activeSecondary._id}`}
+                  className="group flex items-center gap-3.5"
+                >
+                  <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl">
+                    <Image
+                      key={activeSecondary._id}
+                      src={activeSecondary.image}
+                      alt={activeSecondary.title}
+                      fill
+                      unoptimized
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
+                      {activeSecondary.category}
+                    </p>
+                    <p className="truncate text-sm font-bold text-foreground group-hover:text-primary">
+                      {activeSecondary.title}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      ${activeSecondary.pricePerGuest} / guest · {activeSecondary.minGuests}–{activeSecondary.maxGuests} guests
+                    </p>
+                  </div>
+                  <ArrowRight className="mr-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+                </Link>
+
+                {secondaryPackages.length > 1 && (
+                  <div className="mt-2.5 flex items-center justify-center gap-1.5">
+                    {secondaryPackages.map((item, idx) => {
+                      const isActive = idx === secondaryIdx % secondaryPackages.length;
+                      return (
+                        <button
+                          key={item._id}
+                          type="button"
+                          onClick={() => setSecondaryIdx(idx)}
+                          aria-label={`Show ${item.title}`}
+                          className={`h-1.5 cursor-pointer rounded-full transition-all ${
+                            isActive
+                              ? "w-5 bg-primary"
+                              : "w-1.5 bg-border hover:bg-primary/50"
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       {/* EVENT CATEGORIES */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <span className="badge-moss inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
-              Occasions
-            </span>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground">
-              Built for every gathering scale
-            </h2>
-          </div>
-          <Link
-            href="/services"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-          >
-            <span>Browse all packages</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {SAMPLE_CATEGORIES.map((category) => (
+      {categories.length > 0 && (
+        <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <span className="badge-moss inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
+                Occasions
+              </span>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground">
+                Service categories
+              </h2>
+            </div>
             <Link
-              key={category.slug}
-              href={`/services?category=${encodeURIComponent(category.name)}`}
-              className="surface-surreal group rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:border-primary/50"
+              href="/services"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
             >
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-foreground transition-colors group-hover:text-primary">
-                  {category.name}
-                </h3>
-                <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
-              </div>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {category.description}
-              </p>
+              <span>Browse all packages</span>
+              <ArrowRight className="h-4 w-4" />
             </Link>
-          ))}
-        </div>
-      </section>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {categories.map((category) => (
+              <Link
+                key={category._id || category.slug}
+                href={`/services?category=${encodeURIComponent(category.name)}`}
+                className="surface-surreal group rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:border-primary/50"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-bold text-foreground transition-colors group-hover:text-primary">
+                    {category.name}
+                  </h3>
+                  <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+                </div>
+                {category.description && (
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {category.description}
+                  </p>
+                )}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* FEATURED PACKAGES */}
       <section className="border-y border-border/70 bg-secondary/35">
@@ -212,7 +328,7 @@ export default function HomePage() {
                 Curated Menus
               </span>
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground">
-                Featured catering packages
+                Available catering packages
               </h2>
             </div>
             <Link
@@ -224,57 +340,118 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {SAMPLE_PACKAGES.map((pkg) => (
-              <Link
-                key={pkg._id}
-                href={`/services/${pkg._id}`}
-                className="surface-surreal group flex flex-col overflow-hidden rounded-3xl transition-all hover:-translate-y-1 hover:border-primary/50"
-              >
-                <div className="relative h-48 w-full overflow-hidden">
-                  <Image
-                    src={pkg.image}
-                    alt={pkg.title}
-                    fill
-                    unoptimized
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <span className="badge-amethyst absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-sm">
-                    {pkg.category}
-                  </span>
-                </div>
-
-                <div className="flex flex-1 flex-col p-5">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1 font-medium text-foreground">
-                      <Star className="h-3.5 w-3.5 fill-primary text-primary" />
-                      {pkg.rating.toFixed(1)}
-                    </span>
-                    <span>{pkg.minGuests}–{pkg.maxGuests} guests</span>
-                  </div>
-
-                  <h3 className="mt-2.5 text-lg font-bold tracking-tight text-foreground group-hover:text-primary">
-                    {pkg.title}
-                  </h3>
-                  <p className="mt-1.5 line-clamp-2 flex-1 text-sm text-muted-foreground">
-                    {pkg.shortDescription}
-                  </p>
-
-                  <div className="mt-4 flex items-center justify-between border-t border-border pt-3.5">
-                    <div>
-                      <span className="text-lg font-bold text-foreground">
-                        ${pkg.pricePerGuest}
-                      </span>
-                      <span className="text-xs text-muted-foreground"> / guest</span>
+          {packagesLoading ? (
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {[1, 2, 3, 4].map((skeleton) => (
+                <div
+                  key={skeleton}
+                  className="surface-surreal overflow-hidden rounded-3xl"
+                >
+                  <div className="h-48 w-full animate-pulse bg-secondary" />
+                  <div className="space-y-3 p-5">
+                    <div className="h-4 w-24 animate-pulse rounded-full bg-secondary" />
+                    <div className="h-5 w-3/4 animate-pulse rounded-lg bg-secondary" />
+                    <div className="h-10 w-full animate-pulse rounded-lg bg-secondary" />
+                    <div className="flex items-center justify-between border-t border-border pt-3.5">
+                      <div className="h-5 w-20 animate-pulse rounded-lg bg-secondary" />
+                      <div className="h-8 w-24 animate-pulse rounded-full bg-secondary" />
                     </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                      Details
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
                   </div>
                 </div>
+              ))}
+            </div>
+          ) : packages.length === 0 ? (
+            <div className="surface-surreal mt-8 rounded-3xl px-6 py-14 text-center">
+              <p className="text-lg font-bold text-foreground">
+                No catering packages published yet
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {canPublish
+                  ? "Open your dashboard to publish the first catering package and menu."
+                  : isLoggedIn
+                    ? "New packages will appear here once published by a Catering Manager."
+                    : "Sign in or create an account to explore upcoming catering packages."}
+              </p>
+              <Link
+                href={isLoggedIn ? "/dashboard" : "/sign-up"}
+                className="glow-amethyst mt-5 inline-flex h-10 items-center rounded-full bg-primary px-6 text-xs font-semibold text-primary-foreground"
+              >
+                {canPublish
+                  ? "Open Dashboard to Publish"
+                  : isLoggedIn
+                    ? "Go to Dashboard"
+                    : "Create an Account"}
               </Link>
-            ))}
+            </div>
+          ) : (
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {packages.slice(0, 4).map((pkg) => (
+                <article
+                  key={pkg._id}
+                  className="surface-surreal group flex flex-col overflow-hidden rounded-3xl transition-all hover:-translate-y-1 hover:border-primary/50"
+                >
+                  <div className="relative h-48 w-full overflow-hidden">
+                    <Image
+                      src={pkg.image}
+                      alt={pkg.title}
+                      fill
+                      unoptimized
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <span className="badge-photo absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.07em]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                      {pkg.category}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                        <Star className="h-3.5 w-3.5 fill-primary text-primary" />
+                        {pkg.rating > 0 ? pkg.rating.toFixed(1) : "New"}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-medium">
+                        <Users className="h-3.5 w-3.5 text-primary" />
+                        Min. {pkg.minGuests} guests
+                      </span>
+                    </div>
+
+                    <h3 className="mt-2.5 text-lg font-bold tracking-tight text-foreground group-hover:text-primary">
+                      {pkg.title}
+                    </h3>
+                    <p className="mt-1.5 line-clamp-2 flex-1 text-sm text-muted-foreground">
+                      {pkg.shortDescription}
+                    </p>
+
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3.5">
+                      <div>
+                        <span className="text-lg font-bold text-foreground">
+                          ${pkg.pricePerGuest}
+                        </span>
+                        <span className="text-xs text-muted-foreground"> / person</span>
+                      </div>
+                      <Link
+                        href={`/services/${pkg._id}`}
+                        className="inline-flex items-center gap-1 rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                      >
+                        <span>View Details</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-10 flex justify-center">
+            <Link
+              href="/services"
+              className="glow-amethyst inline-flex h-11 items-center gap-2 rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground transition-all hover:opacity-95 active:scale-[0.98]"
+            >
+              <span>View All Catering Packages</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         </div>
       </section>
@@ -294,103 +471,76 @@ export default function HomePage() {
           </p>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {WORKFLOW_STEPS.map(({ step, title, description, icon: Icon }) => (
-            <div key={step} className="surface-surreal rounded-3xl p-6">
-              <div className="flex items-center justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <span className="font-mono text-xs font-bold text-muted-foreground">
-                  {step}
-                </span>
-              </div>
-              <h3 className="mt-5 text-lg font-bold text-foreground">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {description}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+        <div className="relative mt-12">
+          {/* Subtle connecting timeline line on desktop */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-10 top-11 hidden h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent lg:block"
+          />
 
-      {/* REVIEWS */}
-      <section className="border-t border-border/70 bg-secondary/30">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <span className="badge-moss inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
-                Host Stories
-              </span>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground">
-                Trusted by discerning hosts
-              </h2>
-            </div>
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {SAMPLE_REVIEWS.map((review) => (
-              <figure key={review._id} className="surface-surreal rounded-3xl p-6">
-                <div className="flex items-center gap-1 text-primary">
-                  {Array.from({ length: review.rating }).map((_, idx) => (
-                    <Star
-                      key={idx}
-                      className="h-4 w-4 fill-primary text-primary"
-                    />
-                  ))}
+          <div className="relative grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {WORKFLOW_STEPS.map(({ step, title, description, icon: Icon }) => (
+              <div
+                key={step}
+                className="surface-surreal group rounded-3xl p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/50"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-accent-foreground transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] font-bold text-primary">
+                    {step}
+                  </span>
                 </div>
-                <blockquote className="mt-4 text-sm leading-relaxed text-foreground">
-                  “{review.comment}”
-                </blockquote>
-                <figcaption className="mt-5 border-t border-border pt-3.5 text-xs">
-                  <p className="font-semibold text-foreground">
-                    {review.customerName}
-                  </p>
-                  <p className="text-muted-foreground">Verified Booking</p>
-                </figcaption>
-              </figure>
+                <h3 className="mt-5 text-lg font-bold leading-snug text-foreground">
+                  {title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {description}
+                </p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* FINAL CTA */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl border border-primary/30 bg-[#0C0A24] px-6 py-14 text-center text-[#EEF0F6] sm:px-12">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#8B5CF6]/30 blur-3xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-[#8FA866]/20 blur-3xl"
-          />
-          <div className="relative mx-auto max-w-2xl">
-            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Planning a wedding, summit, or private celebration?
+      {/* REVIEWS */}
+      {reviews.length > 0 && (
+        <section className="border-t border-border/70 bg-secondary/30">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+            <span className="badge-moss inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
+              Verified Reviews
+            </span>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground">
+              What hosts are saying
             </h2>
-            <p className="mt-3 text-sm text-[#A5AAC6] sm:text-base">
-              Browse fixed-price packages today or register as a Catering Manager
-              to manage bookings from a dedicated studio.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3.5">
-              <Link
-                href="/services"
-                className="glow-amethyst inline-flex h-12 items-center gap-2 rounded-full bg-[#8B5CF6] px-7 text-sm font-semibold text-[#0C0A24] transition-opacity hover:opacity-95"
-              >
-                <span>Browse Packages</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/contact"
-                className="inline-flex h-12 items-center gap-2 rounded-full border border-white/20 bg-white/5 px-7 text-sm font-semibold text-[#EEF0F6] transition-colors hover:bg-white/10"
-              >
-                <span>Talk to Our Team</span>
-              </Link>
+
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+              {reviews.map((review) => (
+                <figure key={review._id} className="surface-surreal rounded-3xl p-6">
+                  <div className="flex items-center gap-1 text-primary">
+                    {Array.from({ length: review.rating }).map((_, idx) => (
+                      <Star
+                        key={idx}
+                        className="h-4 w-4 fill-primary text-primary"
+                      />
+                    ))}
+                  </div>
+                  <blockquote className="mt-4 text-sm leading-relaxed text-foreground">
+                    “{review.comment}”
+                  </blockquote>
+                  <figcaption className="mt-5 border-t border-border pt-3.5 text-xs">
+                    <p className="font-semibold text-foreground">
+                      {review.customerName}
+                    </p>
+                    <p className="text-muted-foreground">Verified Booking</p>
+                  </figcaption>
+                </figure>
+              ))}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }
