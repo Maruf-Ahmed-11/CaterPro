@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, Suspense, useState } from "react";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import toast from "react-hot-toast";
@@ -9,11 +9,12 @@ import {
   Calendar,
   CheckCircle2,
   CreditCard,
+  Loader2,
   MapPin,
   Star,
   Users,
 } from "lucide-react";
-import { SAMPLE_BOOKINGS } from "@/lib/sample-data";
+import type { Booking } from "@/types";
 import {
   BookingStatusBadge,
   PaymentStatusBadge,
@@ -38,20 +39,55 @@ export default function BookingDetailsPage() {
 
 function BookingDetailsContent() {
   const params = useParams<{ id: string }>();
-  const initialBooking =
-    SAMPLE_BOOKINGS.find((b) => b._id === params.id) || SAMPLE_BOOKINGS[0];
+  const bookingId = params.id;
 
-  const paymentStatus = initialBooking.paymentStatus;
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [paying, setPaying] = useState(false);
-  const [reviewSubmitted, setReviewSubmitted] = useState(
-    Boolean(initialBooking.reviewSubmitted)
-  );
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
 
-  const canPay =
-    initialBooking.status === "completed" && paymentStatus === "unpaid";
-  const canReview = paymentStatus === "paid" && !reviewSubmitted;
+  useEffect(() => {
+    if (!bookingId) return;
+    fetch(`/api/bookings/${bookingId}`)
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Booking not found.");
+        setBooking(data.booking);
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : "Failed to load booking.");
+      })
+      .finally(() => setLoading(false));
+  }, [bookingId]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error || !booking) {
+    return (
+      <div className="surface-surreal rounded-3xl p-10 text-center">
+        <h1 className="text-xl font-bold text-foreground">Booking not found</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{error}</p>
+        <Link
+          href="/dashboard"
+          className="mt-5 inline-flex h-10 items-center rounded-full bg-primary px-6 text-xs font-semibold text-primary-foreground"
+        >
+          Back to Dashboard
+        </Link>
+      </div>
+    );
+  }
+
+  const canPay = booking.status === "completed" && booking.paymentStatus === "unpaid";
+  const canReview = booking.paymentStatus === "paid" && !booking.reviewSubmitted;
 
   const handlePayment = async () => {
     setPaying(true);
@@ -59,11 +95,7 @@ function BookingDetailsContent() {
       const res = await fetch("/api/checkout_sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bookingId: initialBooking._id,
-          packageTitle: initialBooking.packageTitle,
-          amount: initialBooking.totalAmount,
-        }),
+        body: JSON.stringify({ bookingId: booking._id }),
       });
       const data = await res.json();
       if (!res.ok || !data.url) {
@@ -78,14 +110,37 @@ function BookingDetailsContent() {
     }
   };
 
-  const handleReviewSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleReviewSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!comment.trim()) {
       toast.error("Please write a short review comment.");
       return;
     }
-    setReviewSubmitted(true);
-    toast.success("Thank you for reviewing this catering service!");
+
+    setSubmittingReview(true);
+    try {
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookingId: booking._id,
+          rating,
+          comment: comment.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Could not submit review.");
+        return;
+      }
+      setBooking((prev) => (prev ? { ...prev, reviewSubmitted: true } : prev));
+      setComment("");
+      toast.success("Thank you for reviewing this catering service!");
+    } catch {
+      toast.error("Network error submitting review.");
+    } finally {
+      setSubmittingReview(false);
+    }
   };
 
   return (
@@ -102,18 +157,18 @@ function BookingDetailsContent() {
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-6">
           <div>
             <p className="font-mono text-xs text-muted-foreground">
-              Quotation / Booking #{initialBooking._id}
+              Quotation / Booking #{booking._id}
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              {initialBooking.packageTitle}
+              {booking.packageTitle}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              {initialBooking.category} · Managed by {initialBooking.managerName}
+              {booking.category} · Managed by {booking.managerName}
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <BookingStatusBadge status={initialBooking.status} />
-            <PaymentStatusBadge status={paymentStatus} />
+            <BookingStatusBadge status={booking.status} />
+            <PaymentStatusBadge status={booking.paymentStatus} />
           </div>
         </div>
 
@@ -124,7 +179,7 @@ function BookingDetailsContent() {
               Event Date
             </p>
             <p className="mt-1 text-sm font-bold text-foreground">
-              {initialBooking.eventDate}
+              {booking.eventDate}
             </p>
           </div>
           <div className="rounded-2xl bg-secondary/60 p-4">
@@ -133,7 +188,7 @@ function BookingDetailsContent() {
               Expected Guests
             </p>
             <p className="mt-1 text-sm font-bold text-foreground">
-              {initialBooking.guestCount} guests
+              {booking.guestCount} guests
             </p>
           </div>
           <div className="rounded-2xl bg-secondary/60 p-4">
@@ -142,19 +197,17 @@ function BookingDetailsContent() {
               Location
             </p>
             <p className="mt-1 text-sm font-bold text-foreground">
-              {initialBooking.eventLocation}
+              {booking.eventLocation}
             </p>
           </div>
         </div>
 
-        {initialBooking.specialRequirements && (
+        {booking.specialRequirements && (
           <div className="mt-5 rounded-2xl border border-border bg-background p-4 text-sm">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Special Requirements
             </p>
-            <p className="mt-1 text-foreground">
-              {initialBooking.specialRequirements}
-            </p>
+            <p className="mt-1 text-foreground">{booking.specialRequirements}</p>
           </div>
         )}
 
@@ -165,7 +218,7 @@ function BookingDetailsContent() {
               Full Quotation Amount
             </p>
             <p className="mt-1 text-3xl font-bold text-foreground">
-              ${initialBooking.totalAmount.toLocaleString()}
+              ${booking.totalAmount.toLocaleString()}
             </p>
           </div>
 
@@ -179,7 +232,7 @@ function BookingDetailsContent() {
               <CreditCard className="h-4 w-4" />
               <span>{paying ? "Redirecting to Stripe..." : "Pay Full Amount"}</span>
             </button>
-          ) : paymentStatus === "paid" ? (
+          ) : booking.paymentStatus === "paid" ? (
             <span className="badge-moss inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold">
               <CheckCircle2 className="h-4 w-4" />
               Paid & Verified
@@ -197,9 +250,7 @@ function BookingDetailsContent() {
             onSubmit={handleReviewSubmit}
             className="mt-6 space-y-4 rounded-2xl border border-border bg-background p-5"
           >
-            <h2 className="text-base font-bold text-foreground">
-              Leave a Review
-            </h2>
+            <h2 className="text-base font-bold text-foreground">Leave a Review</h2>
             <div className="flex items-center gap-1.5">
               {[1, 2, 3, 4, 5].map((value) => (
                 <button
@@ -229,14 +280,15 @@ function BookingDetailsContent() {
             />
             <button
               type="submit"
-              className="glow-amethyst cursor-pointer rounded-full bg-primary px-6 py-2 text-xs font-semibold text-primary-foreground"
+              disabled={submittingReview}
+              className="glow-amethyst cursor-pointer rounded-full bg-primary px-6 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60"
             >
-              Submit Review
+              {submittingReview ? "Submitting..." : "Submit Review"}
             </button>
           </form>
         )}
 
-        {reviewSubmitted && (
+        {booking.reviewSubmitted && (
           <p className="mt-5 text-xs font-medium text-success">
             Review submitted for this booking. Thank you for your feedback!
           </p>

@@ -1,12 +1,32 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, CheckCircle2, Clock, CreditCard } from "lucide-react";
-import { SAMPLE_BOOKINGS } from "@/lib/sample-data";
+import {
+  ArrowRight,
+  CalendarCheck,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  Loader2,
+} from "lucide-react";
+import type { Booking } from "@/types";
 import { BookingStatusBadge, PaymentStatusBadge } from "./StatusBadge";
 
 export default function CustomerDashboardView({ userName }: { userName: string }) {
-  const bookings = SAMPLE_BOOKINGS;
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/bookings")
+      .then((res) => res.json())
+      .then((data) => {
+        setBookings(Array.isArray(data.bookings) ? data.bookings : []);
+      })
+      .catch(() => setBookings([]))
+      .finally(() => setLoading(false));
+  }, []);
+
   const confirmedCount = bookings.filter((b) => b.status === "confirmed").length;
   const completedCount = bookings.filter((b) => b.status === "completed").length;
   const awaitingPaymentCount = bookings.filter(
@@ -65,61 +85,79 @@ export default function CustomerDashboardView({ userName }: { userName: string }
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="border-b border-border bg-secondary/50 text-xs uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th className="px-6 py-3 font-semibold">Package</th>
-                <th className="px-6 py-3 font-semibold">Event Date</th>
-                <th className="px-6 py-3 font-semibold">Guests</th>
-                <th className="px-6 py-3 font-semibold">Total</th>
-                <th className="px-6 py-3 font-semibold">Status</th>
-                <th className="px-6 py-3 font-semibold">Payment</th>
-                <th className="px-6 py-3 text-right font-semibold">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {bookings.map((booking) => (
-                <tr key={booking._id} className="hover:bg-secondary/30">
-                  <td className="px-6 py-4">
-                    <p className="font-semibold text-foreground">
-                      {booking.packageTitle}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {booking.category}
-                    </p>
-                  </td>
-                  <td className="px-6 py-4 text-muted-foreground">
-                    {booking.eventDate}
-                  </td>
-                  <td className="px-6 py-4 text-muted-foreground">
-                    {booking.guestCount}
-                  </td>
-                  <td className="px-6 py-4 font-semibold text-foreground">
-                    ${booking.totalAmount.toLocaleString()}
-                  </td>
-                  <td className="px-6 py-4">
-                    <BookingStatusBadge status={booking.status} />
-                  </td>
-                  <td className="px-6 py-4">
-                    <PaymentStatusBadge status={booking.paymentStatus} />
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <Link
-                      href={`/dashboard/bookings/${booking._id}`}
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
-                    >
-                      {booking.status === "completed" &&
-                      booking.paymentStatus === "unpaid"
-                        ? "Pay / Details"
-                        : "Details"}
-                    </Link>
-                  </td>
+        {loading ? (
+          <div className="flex justify-center py-14">
+            <Loader2 className="h-7 w-7 animate-spin text-primary" />
+          </div>
+        ) : bookings.length === 0 ? (
+          <div className="px-6 py-14 text-center">
+            <p className="text-sm font-semibold text-foreground">
+              You haven’t requested any bookings yet.
+            </p>
+            <Link
+              href="/services"
+              className="mt-4 inline-flex h-9 items-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground"
+            >
+              Browse Catering Packages
+            </Link>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead className="border-b border-border bg-secondary/50 text-xs uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th className="px-6 py-3 font-semibold">Package</th>
+                  <th className="px-6 py-3 font-semibold">Event Date</th>
+                  <th className="px-6 py-3 font-semibold">Guests</th>
+                  <th className="px-6 py-3 font-semibold">Total</th>
+                  <th className="px-6 py-3 font-semibold">Status</th>
+                  <th className="px-6 py-3 font-semibold">Payment</th>
+                  <th className="px-6 py-3 text-right font-semibold">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {bookings.map((booking) => (
+                  <tr key={booking._id} className="hover:bg-secondary/30">
+                    <td className="px-6 py-4">
+                      <p className="font-semibold text-foreground">
+                        {booking.packageTitle}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {booking.category}
+                      </p>
+                    </td>
+                    <td className="px-6 py-4 text-muted-foreground">
+                      {booking.eventDate}
+                    </td>
+                    <td className="px-6 py-4 text-muted-foreground">
+                      {booking.guestCount}
+                    </td>
+                    <td className="px-6 py-4 font-semibold text-foreground">
+                      ${booking.totalAmount.toLocaleString()}
+                    </td>
+                    <td className="px-6 py-4">
+                      <BookingStatusBadge status={booking.status} />
+                    </td>
+                    <td className="px-6 py-4">
+                      <PaymentStatusBadge status={booking.paymentStatus} />
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <Link
+                        href={`/dashboard/bookings/${booking._id}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                      >
+                        {booking.status === "completed" &&
+                        booking.paymentStatus === "unpaid"
+                          ? "Pay / Details"
+                          : "Details"}
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
