@@ -6,8 +6,11 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
+  CalendarCheck,
   ChefHat,
   ClipboardList,
+  CreditCard,
+  FolderKanban,
   Home,
   LayoutDashboard,
   LogOut,
@@ -15,9 +18,11 @@ import {
   Package,
   ShieldCheck,
   User as UserIcon,
+  Users,
   X,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import NotificationBell from "@/components/dashboard/NotificationBell";
 import type { UserRole } from "@/types";
 
 interface NavItem {
@@ -51,8 +56,13 @@ function getRoleMeta(role: UserRole): {
       badgeClass: "badge-amethyst",
       icon: ShieldCheck,
       nav: [
-        { label: "Admin Console", href: "/dashboard", icon: ShieldCheck },
-        { label: "All Packages", href: "/packages", icon: Package },
+        { label: "Admin Console", href: "/dashboard/admin", icon: ShieldCheck },
+        { label: "Manage Managers", href: "/dashboard/admin/managers", icon: ChefHat },
+        { label: "Manage Customers", href: "/dashboard/admin/customers", icon: Users },
+        { label: "Manage Packages", href: "/dashboard/admin/packages", icon: Package },
+        { label: "Categories", href: "/dashboard/admin/categories", icon: FolderKanban },
+        { label: "All Bookings", href: "/dashboard/admin/bookings", icon: ClipboardList },
+        { label: "Transactions", href: "/dashboard/admin/transactions", icon: CreditCard },
         { label: "Profile Settings", href: "/dashboard/profile", icon: UserIcon },
         { label: "Back to Site", href: "/", icon: Home },
       ],
@@ -67,7 +77,9 @@ function getRoleMeta(role: UserRole): {
         { label: "Manager Studio", href: "/dashboard/manager", icon: ChefHat },
         { label: "Manage Packages", href: "/dashboard/manager/packages", icon: Package },
         { label: "Booking Requests", href: "/dashboard/manager/bookings", icon: ClipboardList },
-        { label: "Profile Settings", href: "/dashboard/profile", icon: UserIcon },
+        { label: "Confirmed Events", href: "/dashboard/manager/events", icon: CalendarCheck },
+        { label: "Payments & Revenue", href: "/dashboard/manager/payments", icon: CreditCard },
+        { label: "Profile Settings", href: "/dashboard/manager/profile", icon: UserIcon },
         { label: "Back to Site", href: "/", icon: Home },
       ],
     };
@@ -126,11 +138,14 @@ export default function DashboardShell({
     if (
       href === "/dashboard" ||
       href === "/dashboard/customer" ||
-      href === "/dashboard/manager"
+      href === "/dashboard/manager" ||
+      href === "/dashboard/admin"
     ) {
       return (
         pathname === href ||
-        ((href === "/dashboard/customer" || href === "/dashboard/manager") &&
+        ((href === "/dashboard/customer" ||
+          href === "/dashboard/manager" ||
+          href === "/dashboard/admin") &&
           pathname === "/dashboard") ||
         pathname?.startsWith("/dashboard/bookings")
       );
@@ -172,12 +187,17 @@ export default function DashboardShell({
             )}
           </div>
         </Link>
-        <span
-          className={`${roleMeta.badgeClass} mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide`}
-        >
-          <roleMeta.icon className="h-3 w-3" />
-          {roleMeta.label}
-        </span>
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <span
+            className={`${roleMeta.badgeClass} inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide`}
+          >
+            <roleMeta.icon className="h-3 w-3" />
+            {roleMeta.label}
+          </span>
+          <div className="hidden lg:block">
+            <NotificationBell />
+          </div>
+        </div>
       </div>
 
       {/* Role-Specific Navigation */}
@@ -229,14 +249,17 @@ export default function DashboardShell({
             {roleMeta.label} Workspace
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => setSidebarOpen(true)}
-          aria-label="Open dashboard menu"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-background text-foreground"
-        >
-          <Menu className="h-4.5 w-4.5" />
-        </button>
+        <div className="flex items-center gap-2">
+          <NotificationBell />
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open dashboard menu"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-background text-foreground"
+          >
+            <Menu className="h-4.5 w-4.5" />
+          </button>
+        </div>
       </div>
 
       {/* Mobile Drawer Overlay */}
