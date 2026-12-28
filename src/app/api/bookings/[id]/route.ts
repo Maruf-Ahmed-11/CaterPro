@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { requireAuth, requireRole } from "@/lib/rbac";
+import { requireAuth } from "@/lib/rbac";
 import { toObjectId } from "@/lib/serialize";
 
 const ALLOWED_STATUSES = new Set([
@@ -9,6 +9,7 @@ const ALLOWED_STATUSES = new Set([
   "in_progress",
   "completed",
   "rejected",
+  "cancelled",
 ]);
 
 export async function GET(
@@ -43,8 +44,18 @@ export async function GET(
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     }
 
+    const packageObjectId = toObjectId(String(booking.packageId || ""));
+    const [pkgDoc, paymentDoc] = await Promise.all([
+      packageObjectId
+        ? db.collection("packages").findOne({ _id: packageObjectId })
+        : Promise.resolve(null),
+      db.collection("payments").findOne({ bookingId: id }),
+    ]);
+
     return NextResponse.json({
       booking: { ...booking, _id: String(booking._id) },
+      package: pkgDoc ? { ...pkgDoc, _id: String(pkgDoc._id) } : null,
+      payment: paymentDoc ? { ...paymentDoc, _id: String(paymentDoc._id) } : null,
     });
   } catch (err) {
     console.error("GET /api/bookings/[id] error:", err);
@@ -57,7 +68,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const authResult = await requireRole(["manager", "admin"]);
+    const authResult = await requireAuth();
     if (!authResult.ok) return authResult.response;
     const { user } = authResult;
     const role = user.role;
@@ -80,7 +91,23 @@ export async function PATCH(
       return NextResponse.json({ error: "Booking not found." }, { status: 404 });
     }
 
-    if (
+    if (role === "customer") {
+      // Customers can ONLY cancel their own pending bookings
+      const isOwner =
+        String(booking.customerEmail || "").toLowerCase() === user.email.toLowerCase();
+      if (!isOwner || nextStatus !== "cancelled") {
+        return NextResponse.json(
+          { error: "Customers can only cancel their own pending bookings." },
+          { status: 403 }
+        );
+      }
+      if (booking.status !== "pending") {
+        return NextResponse.json(
+          { error: "Only pending booking requests can be cancelled." },
+          { status: 400 }
+        );
+      }
+    } else if (
       role !== "admin" &&
       String(booking.managerEmail || "").toLowerCase() !== user.email.toLowerCase()
     ) {
