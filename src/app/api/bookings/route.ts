@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
 import { requireAuth, requireRole } from "@/lib/rbac";
 import { toObjectId } from "@/lib/serialize";
 
@@ -55,6 +56,45 @@ export async function POST(req: Request) {
       );
     }
 
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
+      return NextResponse.json(
+        { error: "Please provide a valid event date in YYYY-MM-DD format." },
+        { status: 400 }
+      );
+    }
+    const parsedDate = new Date(`${eventDate}T00:00:00Z`);
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (Number.isNaN(parsedDate.getTime()) || eventDate < todayIso) {
+      return NextResponse.json(
+        { error: "Event date cannot be in the past." },
+        { status: 400 }
+      );
+    }
+
+    if (eventLocation.length < 5) {
+      return NextResponse.json(
+        { error: "Event location must be at least 5 characters long." },
+        { status: 400 }
+      );
+    }
+
+    if (customerPhone) {
+      const digitsOnly = customerPhone.replace(/\D/g, "");
+      if (digitsOnly.length < 7 || digitsOnly.length > 15) {
+        return NextResponse.json(
+          { error: "Please provide a valid contact phone number." },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (!Number.isInteger(guestCount)) {
+      return NextResponse.json(
+        { error: "Guest count must be a whole number." },
+        { status: 400 }
+      );
+    }
+
     const objectId = toObjectId(packageId);
     if (!objectId) {
       return NextResponse.json({ error: "Invalid package ID." }, { status: 400 });
@@ -64,6 +104,13 @@ export async function POST(req: Request) {
     const pkg = await db.collection("packages").findOne({ _id: objectId });
     if (!pkg) {
       return NextResponse.json({ error: "Selected package not found." }, { status: 404 });
+    }
+
+    if (pkg.isAvailable === false) {
+      return NextResponse.json(
+        { error: "This catering package is currently unavailable for booking." },
+        { status: 400 }
+      );
     }
 
     if (guestCount < Number(pkg.minGuests || 1) || guestCount > Number(pkg.maxGuests || 10000)) {
@@ -96,8 +143,27 @@ export async function POST(req: Request) {
     };
 
     const result = await db.collection("bookings").insertOne(doc);
+    const createdId = String(result.insertedId);
+
+    await Promise.all([
+      createNotification({
+        userEmail: doc.customerEmail,
+        title: "Booking Request Submitted",
+        message: `Your request for ${doc.packageTitle} (${doc.guestCount} guests, ৳${doc.totalAmount.toLocaleString()} BDT) is pending manager review.`,
+        type: "booking_submitted",
+        link: `/dashboard/bookings/${createdId}`,
+      }),
+      createNotification({
+        userEmail: doc.managerEmail,
+        title: "New Booking Request",
+        message: `${doc.customerName} requested ${doc.packageTitle} for ${doc.eventDate}.`,
+        type: "booking_submitted",
+        link: `/dashboard/manager/bookings`,
+      }),
+    ]);
+
     return NextResponse.json(
-      { booking: { ...doc, _id: String(result.insertedId) } },
+      { booking: { ...doc, _id: createdId } },
       { status: 201 }
     );
   } catch (err) {

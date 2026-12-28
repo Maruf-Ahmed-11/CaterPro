@@ -1,7 +1,9 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { getStripeClient } from "@/lib/stripe";
 import { getServerAuth } from "@/lib/core/server";
 import { getDb } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
 import { toObjectId } from "@/lib/serialize";
 
 export async function POST(req: Request) {
@@ -65,8 +67,10 @@ export async function POST(req: Request) {
     const paymentsCollection = db.collection("payments");
     const bookingsCollection = db.collection("bookings");
 
-    // 3. Atomic anti-replay & idempotent upsert (safe under concurrent requests)
+    // 3. Atomic anti-replay & duplicate-booking guard
+    const uniqueTransactionId = `CP-TXN-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
     const paymentRecord = {
+      transactionId: uniqueTransactionId,
       sessionId: checkoutSession.id,
       paymentIntentId,
       bookingId,
@@ -79,6 +83,7 @@ export async function POST(req: Request) {
         effectiveEmail,
       amount,
       currency,
+      paymentMethod: "Stripe Checkout",
       paymentStatus: "paid",
       paidAt: new Date(),
     };
@@ -100,6 +105,7 @@ export async function POST(req: Request) {
         success: true,
         alreadyVerified: true,
         message: "Payment already verified.",
+        transactionId: existingPayment.transactionId || existingPayment.paymentIntentId,
         bookingId: existingPayment.bookingId || bookingId,
         packageTitle: existingPayment.packageTitle || packageTitle,
         paymentIntentId: existingPayment.paymentIntentId || paymentIntentId,
@@ -107,6 +113,26 @@ export async function POST(req: Request) {
         currency: existingPayment.currency || currency,
         status: "paid",
       });
+    }
+
+    // Prevent multiple successful payments against the same booking (e.g. two checkout tabs)
+    if (bookingId) {
+      const existingPaidForBooking = await paymentsCollection.findOne({
+        bookingId,
+        paymentStatus: "paid",
+      });
+      if (existingPaidForBooking) {
+        return NextResponse.json(
+          {
+            error: "A successful payment has already been recorded for this booking.",
+            bookingId,
+            transactionId:
+              existingPaidForBooking.transactionId ||
+              existingPaidForBooking.paymentIntentId,
+          },
+          { status: 409 }
+        );
+      }
     }
 
     // 4. Atomically insert only if sessionId does not exist yet
@@ -117,7 +143,7 @@ export async function POST(req: Request) {
     );
     const alreadyVerified = upsertResult.upsertedCount === 0;
 
-    // 5. Update matching booking document in MongoDB
+    // 5. Update matching booking document in MongoDB (server-verified only)
     if (bookingId) {
       const bookingObjectId = toObjectId(bookingId);
       if (bookingObjectId) {
@@ -127,10 +153,33 @@ export async function POST(req: Request) {
             $set: {
               paymentStatus: "paid",
               paymentIntentId,
+              transactionId: uniqueTransactionId,
               paidAt: new Date(),
             },
           }
         );
+
+        if (!alreadyVerified) {
+          const bookingDoc = await bookingsCollection.findOne({ _id: bookingObjectId });
+          await Promise.all([
+            createNotification({
+              userEmail: effectiveEmail,
+              title: "Payment Successful",
+              message: `Your payment of ৳${amount.toLocaleString()} ${currency} for ${packageTitle} has been verified (Tx: ${uniqueTransactionId}).`,
+              type: "payment_success",
+              link: `/dashboard/bookings/${bookingId}`,
+            }),
+            bookingDoc?.managerEmail
+              ? createNotification({
+                  userEmail: String(bookingDoc.managerEmail),
+                  title: "Payment Received",
+                  message: `Customer settled ৳${amount.toLocaleString()} ${currency} for ${packageTitle}.`,
+                  type: "payment_success",
+                  link: `/dashboard/manager/payments`,
+                })
+              : Promise.resolve(),
+          ]);
+        }
       }
     }
 
@@ -140,6 +189,7 @@ export async function POST(req: Request) {
       message: alreadyVerified
         ? "Payment already verified."
         : "Payment verified and booking marked as Paid!",
+      transactionId: uniqueTransactionId,
       bookingId,
       packageTitle,
       paymentIntentId,

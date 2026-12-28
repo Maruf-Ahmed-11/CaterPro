@@ -25,6 +25,7 @@ export default function PackageBookingForm({ pkg }: PackageBookingFormProps) {
 
   const validGuests = Number.isFinite(guestCount) ? Math.max(0, guestCount) : 0;
   const estimatedTotal = validGuests * pkg.pricePerGuest;
+  const todayIso = new Date().toISOString().slice(0, 10);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -35,14 +36,32 @@ export default function PackageBookingForm({ pkg }: PackageBookingFormProps) {
       return;
     }
 
-    if (!eventDate || !eventLocation.trim()) {
-      toast.error("Please provide the event date and location.");
+    if (!eventDate || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
+      toast.error("Please select a valid event date.");
       return;
     }
 
-    if (validGuests < pkg.minGuests || validGuests > pkg.maxGuests) {
+    if (eventDate < todayIso) {
+      toast.error("Event date cannot be in the past.");
+      return;
+    }
+
+    if (eventLocation.trim().length < 5) {
+      toast.error("Please enter a complete event venue or address (at least 5 characters).");
+      return;
+    }
+
+    if (customerPhone.trim()) {
+      const digitsOnly = customerPhone.replace(/\D/g, "");
+      if (digitsOnly.length < 7 || digitsOnly.length > 15) {
+        toast.error("Please enter a valid contact phone number.");
+        return;
+      }
+    }
+
+    if (!Number.isInteger(validGuests) || validGuests < pkg.minGuests || validGuests > pkg.maxGuests) {
       toast.error(
-        `Guest count must be between ${pkg.minGuests} and ${pkg.maxGuests}.`
+        `Guest count must be a whole number between ${pkg.minGuests} and ${pkg.maxGuests}.`
       );
       return;
     }
@@ -105,6 +124,7 @@ export default function PackageBookingForm({ pkg }: PackageBookingFormProps) {
             id="booking-date"
             type="date"
             required
+            min={todayIso}
             value={eventDate}
             onChange={(e) => setEventDate(e.target.value)}
             className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"

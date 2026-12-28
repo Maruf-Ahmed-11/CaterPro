@@ -59,6 +59,18 @@ export async function POST(req: Request) {
       );
     }
 
+    // Extra guard: reject if a verified paid transaction already exists for this booking
+    const existingPaid = await db.collection("payments").findOne({
+      bookingId,
+      paymentStatus: "paid",
+    });
+    if (existingPaid) {
+      return NextResponse.json(
+        { error: "A successful payment already exists for this booking." },
+        { status: 409 }
+      );
+    }
+
     const packageTitle = String(booking.packageTitle || "Catering Service");
     const guestCount = Number(booking.guestCount || 0);
 
