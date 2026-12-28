@@ -3,8 +3,18 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
-import { ChefHat, FolderKanban, Loader2, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
+import {
+  CalendarCheck,
+  CheckCircle2,
+  ChefHat,
+  ClipboardList,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  Users,
+} from "lucide-react";
 import type { Booking, CateringPackage, Category } from "@/types";
+import AnalyticsCharts from "./AnalyticsCharts";
 import { BookingStatusBadge, PaymentStatusBadge } from "./StatusBadge";
 
 interface DirectoryUser {
@@ -113,14 +123,19 @@ export default function AdminDashboardView({ userName }: { userName: string }) {
     }
   };
 
+  const totalCustomers = users.filter((u) => u.role === "customer").length;
+  const totalManagers = users.filter((u) => u.role === "manager").length;
+  const totalCompleted = bookings.filter((b) => b.status === "completed").length;
   const totalRevenue = bookings
     .filter((b) => b.paymentStatus === "paid")
     .reduce((sum, b) => sum + Number(b.totalAmount || 0), 0);
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[1, 2, 3, 4, 5, 6].map((n) => (
+          <div key={n} className="surface-surreal h-28 animate-pulse rounded-2xl" />
+        ))}
       </div>
     );
   }
@@ -139,25 +154,34 @@ export default function AdminDashboardView({ userName }: { userName: string }) {
         </p>
       </div>
 
-      {/* KPI Row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 6 Platform Overview KPIs */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[
-          { label: "Users & Managers", value: users.length, icon: Users },
-          { label: "Service Categories", value: categories.length, icon: FolderKanban },
-          { label: "Listed Packages", value: packages.length, icon: ChefHat },
-          { label: "Verified Payments", value: `৳${totalRevenue.toLocaleString()}`, icon: ShieldCheck },
+          { label: "Total Registered Customers", value: totalCustomers, icon: Users },
+          { label: "Total Catering Managers", value: totalManagers, icon: ChefHat },
+          { label: "Total Catering Packages", value: packages.length, icon: ClipboardList },
+          { label: "Total Bookings", value: bookings.length, icon: CalendarCheck },
+          { label: "Total Completed Events", value: totalCompleted, icon: CheckCircle2 },
+          {
+            label: "Total Revenue Received",
+            value: `৳${totalRevenue.toLocaleString()} BDT`,
+            icon: ShieldCheck,
+          },
         ].map(({ label, value, icon: Icon }) => (
           <div key={label} className="surface-surreal rounded-2xl p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {label}
               </p>
-              <Icon className="h-4 w-4 text-primary" />
+              <Icon className="h-4 w-4 shrink-0 text-primary" />
             </div>
             <p className="mt-3 text-3xl font-bold text-foreground">{value}</p>
           </div>
         ))}
       </div>
+
+      {/* Live Analytics Charts */}
+      <AnalyticsCharts bookings={bookings} />
 
       {/* Categories Management */}
       <div className="surface-surreal rounded-3xl p-6">
