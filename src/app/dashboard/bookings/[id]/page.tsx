@@ -41,9 +41,8 @@ function BookingDetailsContent() {
   const initialBooking =
     SAMPLE_BOOKINGS.find((b) => b._id === params.id) || SAMPLE_BOOKINGS[0];
 
-  const [paymentStatus, setPaymentStatus] = useState(
-    initialBooking.paymentStatus
-  );
+  const paymentStatus = initialBooking.paymentStatus;
+  const [paying, setPaying] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(
     Boolean(initialBooking.reviewSubmitted)
   );
@@ -54,9 +53,29 @@ function BookingDetailsContent() {
     initialBooking.status === "completed" && paymentStatus === "unpaid";
   const canReview = paymentStatus === "paid" && !reviewSubmitted;
 
-  const handlePayment = () => {
-    setPaymentStatus("paid");
-    toast.success("Payment verified! Status updated to Paid.");
+  const handlePayment = async () => {
+    setPaying(true);
+    try {
+      const res = await fetch("/api/checkout_sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookingId: initialBooking._id,
+          packageTitle: initialBooking.packageTitle,
+          amount: initialBooking.totalAmount,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        toast.error(data.error || "Unable to start Stripe checkout.");
+        setPaying(false);
+        return;
+      }
+      window.location.assign(data.url);
+    } catch {
+      toast.error("Network error starting payment. Please try again.");
+      setPaying(false);
+    }
   };
 
   const handleReviewSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -154,10 +173,11 @@ function BookingDetailsContent() {
             <button
               type="button"
               onClick={handlePayment}
-              className="glow-amethyst inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-95"
+              disabled={paying}
+              className="glow-amethyst inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <CreditCard className="h-4 w-4" />
-              <span>Pay Full Amount</span>
+              <span>{paying ? "Redirecting to Stripe..." : "Pay Full Amount"}</span>
             </button>
           ) : paymentStatus === "paid" ? (
             <span className="badge-moss inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold">
