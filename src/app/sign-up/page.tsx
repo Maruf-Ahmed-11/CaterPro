@@ -1,61 +1,145 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
   CheckCircle2,
-  ChefHat,
   Eye,
   EyeOff,
+  KeyRound,
   Lock,
   Mail,
+  Phone,
+  ShieldCheck,
   Sparkles,
   User,
-  Users,
+  XCircle,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { getTokenFromClient } from "@/lib/getTokenFromClient";
 import Logo from "@/components/Logo";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
-
-type RegisterRole = "customer" | "manager";
+import ImageUpload from "@/components/ImageUpload";
 
 export default function SignUpPage() {
   const router = useRouter();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [bio, setBio] = useState("");
+  const [image, setImage] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<RegisterRole>("customer");
   const [showPassword, setShowPassword] = useState(false);
+
+  // One-time Admin setup (vanishes completely once an Admin exists in MongoDB)
+  const [hasAdmin, setHasAdmin] = useState<boolean | null>(null);
+  const [setupAsAdmin, setSetupAsAdmin] = useState(false);
+  const [adminSecretKey, setAdminSecretKey] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/admin-exists")
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        const exists = Boolean(data?.hasAdmin);
+        setHasAdmin(exists);
+        if (exists) {
+          setSetupAsAdmin(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setHasAdmin(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Password validation rules
+  const hasMinLength = password.length >= 6;
+  const hasUppercase = /[A-Z]/.test(password);
+  const hasLowercase = /[a-z]/.test(password);
+  const hasNumber = /\d/.test(password);
+  const isPasswordValid = hasMinLength && hasUppercase && hasLowercase && hasNumber;
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || password.length < 6) {
-      toast.error("Please enter your name, email, and a 6+ character password.");
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedPhone = phone.trim();
+
+    if (!trimmedName) {
+      toast.error("Full name is required.");
+      return;
+    }
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+    if (!trimmedPhone) {
+      toast.error("Phone number is required.");
+      return;
+    }
+    if (!isPasswordValid) {
+      toast.error(
+        "Password must be 6+ characters with uppercase, lowercase, and a number."
+      );
+      return;
+    }
+    if (setupAsAdmin && !hasAdmin && !adminSecretKey.trim()) {
+      toast.error("Please enter the Admin Secret Key for first-time setup.");
       return;
     }
 
     setLoading(true);
     try {
       const { error } = await authClient.signUp.email({
-        name: name.trim(),
-        email: email.trim(),
+        name: trimmedName,
+        email: trimmedEmail,
         password,
-        role,
+        phone: trimmedPhone,
+        bio: bio.trim(),
+        ...(image ? { image } : {}),
       });
 
       if (error) {
-        toast.error(error.message || "Could not create account.");
+        const msg = error.message || "Could not create account.";
+        if (msg.toLowerCase().includes("exist") || msg.toLowerCase().includes("duplicate")) {
+          toast.error("An account with this email already exists. Please log in.");
+        } else {
+          toast.error(msg);
+        }
         return;
       }
 
+      // If first-time admin setup was requested, verify server-side
+      if (setupAsAdmin && hasAdmin === false) {
+        const adminRes = await fetch("/api/auth/setup-admin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ secretKey: adminSecretKey.trim() }),
+        });
+        const adminData = await adminRes.json().catch(() => ({}));
+        if (!adminRes.ok) {
+          toast.error(
+            adminData.error ||
+              "Account created as Customer, but Admin key verification failed."
+          );
+        } else {
+          toast.success("Administrator account created successfully!");
+        }
+      } else {
+        toast.success("Account created! Welcome to CaterPro.");
+      }
+
       await getTokenFromClient(true);
-      toast.success("Account created! Welcome to CaterPro.");
       router.push("/dashboard");
       router.refresh();
     } catch {
@@ -79,7 +163,7 @@ export default function SignUpPage() {
       <div className="surface-surreal relative grid w-full grid-cols-1 overflow-hidden rounded-[2rem] lg:grid-cols-12">
         {/* Left Registration Form */}
         <div className="flex flex-col justify-center p-6 sm:p-10 lg:col-span-7 lg:p-12">
-          <div className="mb-8 flex items-center justify-between">
+          <div className="mb-6 flex items-center justify-between">
             <Logo />
             <Link
               href="/sign-in"
@@ -93,85 +177,63 @@ export default function SignUpPage() {
             Create your CaterPro account
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Choose your role to start booking events or managing catering packages.
+            New accounts receive the <strong className="text-foreground">Customer</strong> role by default. Catering Manager accounts are approved by an Admin.
           </p>
 
-          {/* Role Selector Cards */}
-          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setRole("customer")}
-              className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-3.5 text-left transition-all ${
-                role === "customer"
-                  ? "border-primary bg-accent text-accent-foreground shadow-sm ring-1 ring-primary/30"
-                  : "border-border bg-background text-foreground hover:border-primary/40"
-              }`}
-            >
-              <span
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                  role === "customer"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-secondary text-primary"
-                }`}
-              >
-                <Users className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold">Customer</p>
-                <p className="text-[11px] text-muted-foreground">
-                  Browse & book events
-                </p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setRole("manager")}
-              className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-3.5 text-left transition-all ${
-                role === "manager"
-                  ? "border-success bg-[#ebf0e2] text-[#3a4a24] shadow-sm ring-1 ring-success/30 dark:bg-[#8FA866]/15 dark:text-[#CFE3AC]"
-                  : "border-border bg-background text-foreground hover:border-success/50"
-              }`}
-            >
-              <span
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                  role === "manager"
-                    ? "bg-success text-success-foreground"
-                    : "bg-secondary text-success"
-                }`}
-              >
-                <ChefHat className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold">Catering Manager</p>
-                <p className="text-[11px] opacity-80">
-                  List menus & manage orders
-                </p>
-              </div>
-            </button>
-          </div>
-
           <form onSubmit={handleSubmit} autoComplete="off" className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="caterpro-signup-name"
-                className="mb-1.5 block text-xs font-semibold text-foreground"
-              >
-                Full Name
-              </label>
-              <div className="relative">
-                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  id="caterpro-signup-name"
-                  name="caterpro_name"
-                  type="text"
-                  required
-                  autoComplete="off"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Ayesha Rahman"
-                  className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground/80 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
-                />
+            <ImageUpload
+              value={image}
+              onChange={setImage}
+              label="Profile Photo (optional)"
+              helperText="JPG, PNG, WebP, or GIF · Max 5MB"
+              aspect="square"
+            />
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="caterpro-signup-name"
+                  className="mb-1.5 block text-xs font-semibold text-foreground"
+                >
+                  Full Name *
+                </label>
+                <div className="relative">
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    id="caterpro-signup-name"
+                    name="caterpro_name"
+                    type="text"
+                    required
+                    autoComplete="off"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Ayesha Rahman"
+                    className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground/80 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="caterpro-signup-phone"
+                  className="mb-1.5 block text-xs font-semibold text-foreground"
+                >
+                  Phone Number *
+                </label>
+                <div className="relative">
+                  <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    id="caterpro-signup-phone"
+                    name="caterpro_phone"
+                    type="tel"
+                    required
+                    autoComplete="off"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+880 1700-000000"
+                    className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground/80 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
+                  />
+                </div>
               </div>
             </div>
 
@@ -180,7 +242,7 @@ export default function SignUpPage() {
                 htmlFor="caterpro-signup-email"
                 className="mb-1.5 block text-xs font-semibold text-foreground"
               >
-                Email Address
+                Email Address *
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -193,7 +255,7 @@ export default function SignUpPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="host@caterpro.app"
-                  className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground/80 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
+                  className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground/80 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
                 />
               </div>
             </div>
@@ -203,7 +265,7 @@ export default function SignUpPage() {
                 htmlFor="caterpro-signup-password"
                 className="mb-1.5 block text-xs font-semibold text-foreground"
               >
-                Password
+                Password *
               </label>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -212,18 +274,17 @@ export default function SignUpPage() {
                   name="caterpro_register_password"
                   type={showPassword ? "text" : "password"}
                   required
-                  minLength={6}
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 6 characters"
-                  className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-11 text-sm text-foreground placeholder:text-muted-foreground/80 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
+                  placeholder="Create a strong password"
+                  className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-11 text-sm text-foreground placeholder:text-muted-foreground/80 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground transition-colors hover:text-foreground"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -232,7 +293,102 @@ export default function SignUpPage() {
                   )}
                 </button>
               </div>
+
+              {password.length > 0 && (
+                <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px] sm:grid-cols-4">
+                  {[
+                    { ok: hasMinLength, label: "6+ chars" },
+                    { ok: hasUppercase, label: "Uppercase" },
+                    { ok: hasLowercase, label: "Lowercase" },
+                    { ok: hasNumber, label: "Number" },
+                  ].map((rule) => (
+                    <span
+                      key={rule.label}
+                      className={`flex items-center gap-1 ${
+                        rule.ok ? "text-success" : "text-muted-foreground"
+                      }`}
+                    >
+                      {rule.ok ? (
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      ) : (
+                        <XCircle className="h-3.5 w-3.5" />
+                      )}
+                      {rule.label}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
+
+            <div>
+              <label
+                htmlFor="caterpro-signup-bio"
+                className="mb-1.5 block text-xs font-semibold text-foreground"
+              >
+                Short Bio (optional)
+              </label>
+              <textarea
+                id="caterpro-signup-bio"
+                rows={2}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="Planning corporate events, family gatherings, etc."
+                className="w-full rounded-xl border border-input bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground/80 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
+              />
+            </div>
+
+            {/* One-Time First Admin Setup (ONLY visible before first Admin exists) */}
+            {hasAdmin === false && (
+              <div className="space-y-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSetupAsAdmin((prev) => !prev)}
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border px-4 py-2.5 text-xs font-semibold transition-all ${
+                    setupAsAdmin
+                      ? "border-primary bg-accent text-accent-foreground ring-1 ring-primary/30"
+                      : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-primary" />
+                    <span>First-Time Setup: Activate as Administrator</span>
+                  </span>
+                  <span className="font-mono text-[10px] font-bold uppercase text-primary">
+                    {setupAsAdmin ? "Active" : "Select"}
+                  </span>
+                </button>
+
+                {setupAsAdmin && (
+                  <div className="space-y-2 rounded-2xl border border-primary/40 bg-secondary/50 p-3.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <label
+                        htmlFor="caterpro-admin-key"
+                        className="font-semibold text-foreground"
+                      >
+                        Admin Secret Key
+                      </label>
+                      <span className="font-mono text-[10px] text-primary">
+                        Server-verified
+                      </span>
+                    </div>
+                    <div className="relative">
+                      <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-primary" />
+                      <input
+                        id="caterpro-admin-key"
+                        type="password"
+                        value={adminSecretKey}
+                        onChange={(e) => setAdminSecretKey(e.target.value)}
+                        placeholder="Enter admin setup key"
+                        className="h-10 w-full rounded-xl border border-input bg-background pl-9 pr-3 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
+                      />
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      This one-time option disappears permanently once the first Admin is created.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
 
             <button
               type="submit"
@@ -289,17 +445,17 @@ export default function SignUpPage() {
               Transparent pricing. Effortless event coordination.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#CBD0E8]">
-              Whether you’re hosting a wedding banquet or running a culinary
-              brigade, CaterPro keeps every booking organized.
+              Register as a Customer in seconds. Catering Manager accounts are
+              promoted securely by an Administrator.
             </p>
           </div>
 
           <ul className="relative space-y-3 rounded-2xl border border-white/15 bg-[#0C0A24]/65 p-5 text-xs text-[#E2E5F5] backdrop-blur-md">
             {[
-              "Fixed per-guest package pricing & full menus",
-              "Manager-approved booking requests",
-              "Secure Stripe payment after event completion",
-              "Verified post-event customer reviews",
+              "Default Customer role enforced server-side",
+              "Unique email & strong password validation",
+              "Google social sign-up supported",
+              "Admin-controlled Catering Manager promotions",
             ].map((item) => (
               <li key={item} className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#8FA866]" />
