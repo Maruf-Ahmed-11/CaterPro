@@ -3,22 +3,43 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Loader2, Search, SlidersHorizontal, Star, Users } from "lucide-react";
 import type { CateringPackage, Category } from "@/types";
 
 export default function ServicesCatalog() {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const initialCategory = searchParams.get("category") || "All";
+  const urlCategory = searchParams.get("category") || "All";
 
   const [packages, setPackages] = useState<CateringPackage[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const [selectedCategory, setSelectedCategory] = useState(urlCategory);
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc">(
     "featured"
   );
+
+  // Keep selected category synced whenever the URL query param changes
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setSelectedCategory(urlCategory);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [urlCategory]);
+
+  const handleSelectCategory = (cat: string) => {
+    setSelectedCategory(cat);
+    const params = new URLSearchParams(searchParams.toString());
+    if (cat === "All") {
+      params.delete("category");
+    } else {
+      params.set("category", cat);
+    }
+    const qs = params.toString();
+    router.replace(qs ? `/services?${qs}` : "/services", { scroll: false });
+  };
 
   useEffect(() => {
     Promise.all([
@@ -44,9 +65,11 @@ export default function ServicesCatalog() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const targetCat = selectedCategory.trim().toLowerCase();
     const list = packages.filter((pkg) => {
+      const pkgCat = String(pkg.category || "").trim().toLowerCase();
       const matchesCategory =
-        selectedCategory === "All" || pkg.category === selectedCategory;
+        targetCat === "all" || pkgCat === targetCat || pkgCat.includes(targetCat);
       const matchesQuery =
         !q ||
         pkg.title.toLowerCase().includes(q) ||
@@ -91,9 +114,9 @@ export default function ServicesCatalog() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setSelectedCategory("All")}
+            onClick={() => handleSelectCategory("All")}
             className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-              selectedCategory === "All"
+              selectedCategory.toLowerCase() === "all"
                 ? "bg-primary text-primary-foreground"
                 : "border border-border bg-background text-muted-foreground hover:text-foreground"
             }`}
@@ -104,9 +127,9 @@ export default function ServicesCatalog() {
             <button
               key={cat}
               type="button"
-              onClick={() => setSelectedCategory(cat)}
+              onClick={() => handleSelectCategory(cat)}
               className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                selectedCategory === cat
+                selectedCategory.toLowerCase() === cat.toLowerCase()
                   ? "bg-primary text-primary-foreground"
                   : "border border-border bg-background text-muted-foreground hover:text-foreground"
               }`}
@@ -157,7 +180,7 @@ export default function ServicesCatalog() {
               type="button"
               onClick={() => {
                 setQuery("");
-                setSelectedCategory("All");
+                handleSelectCategory("All");
               }}
               className="mt-5 cursor-pointer rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground"
             >
