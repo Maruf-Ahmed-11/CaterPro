@@ -27,6 +27,8 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
     const name = String(body.name || "").trim();
     const description = String(body.description || "").trim();
+    const image = String(body.image || "").trim();
+    const icon = String(body.icon || "UtensilsCrossed").trim();
     if (!name) {
       return NextResponse.json({ error: "Category name is required." }, { status: 400 });
     }
@@ -42,7 +44,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Category already exists." }, { status: 409 });
     }
 
-    const doc = { name, slug, description, createdAt: new Date() };
+    const doc = { name, slug, description, image, icon, createdAt: new Date() };
     const result = await db.collection("categories").insertOne(doc);
     return NextResponse.json(
       { category: { ...doc, _id: String(result.insertedId) } },
@@ -51,6 +53,44 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error("POST /api/categories error:", err);
     return NextResponse.json({ error: "Failed to create category." }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: Request) {
+  try {
+    const authResult = await requireRole(["admin"]);
+    if (!authResult.ok) return authResult.response;
+
+    const body = await req.json().catch(() => ({}));
+    const id = String(body.id || "").trim();
+    const objectId = toObjectId(id);
+    if (!objectId) {
+      return NextResponse.json({ error: "Valid category id is required." }, { status: 400 });
+    }
+
+    const name = String(body.name || "").trim();
+    const description = String(body.description || "").trim();
+    const image = String(body.image || "").trim();
+    const icon = String(body.icon || "UtensilsCrossed").trim();
+    if (!name) {
+      return NextResponse.json({ error: "Category name is required." }, { status: 400 });
+    }
+
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "");
+
+    const db = await getDb();
+    const updates = { name, slug, description, image, icon, updatedAt: new Date() };
+    await db.collection("categories").updateOne({ _id: objectId }, { $set: updates });
+
+    return NextResponse.json({
+      category: { ...updates, _id: id },
+    });
+  } catch (err) {
+    console.error("PATCH /api/categories error:", err);
+    return NextResponse.json({ error: "Failed to update category." }, { status: 500 });
   }
 }
 

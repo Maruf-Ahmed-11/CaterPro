@@ -9,8 +9,10 @@ export async function GET(req: Request) {
     const managerEmail = searchParams.get("managerEmail")?.trim();
     const q = searchParams.get("q")?.trim();
 
+    const includeArchived = searchParams.get("includeArchived") === "true";
+
     const filter: Record<string, unknown> = {};
-    if (!managerEmail) {
+    if (!managerEmail && !includeArchived) {
       filter.isArchived = { $ne: true };
     }
     if (category && category !== "All") {
