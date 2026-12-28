@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { getStripeClient } from "@/lib/stripe";
-import { getServerAuth } from "@/lib/core/server";
-import { SAMPLE_BOOKINGS } from "@/lib/sample-data";
+import { requireAuth } from "@/lib/rbac";
+import { getDb } from "@/lib/db";
+import { toObjectId } from "@/lib/serialize";
 
 export async function POST(req: Request) {
   try {
@@ -16,52 +17,60 @@ export async function POST(req: Request) {
       "http://localhost:3000";
     const cleanOrigin = rawOrigin.replace(/\/$/, "");
 
-    const session = await getServerAuth();
-    const user = session?.user;
+    const authResult = await requireAuth();
+    if (!authResult.ok) return authResult.response;
+    const { user } = authResult;
 
-    let bookingId = "";
-    let packageTitle = "";
-    let amount = 0;
-
-    const contentType = req.headers.get("content-type") || "";
-    if (contentType.includes("application/json")) {
-      const body = await req.json().catch(() => ({}));
-      bookingId = String(body.bookingId || "").trim();
-      packageTitle = String(body.packageTitle || "").trim();
-      amount = Number(body.amount || 0);
-    } else if (
-      contentType.includes("application/x-www-form-urlencoded") ||
-      contentType.includes("multipart/form-data")
-    ) {
-      const formData = await req.formData().catch(() => null);
-      if (formData) {
-        bookingId = String(formData.get("bookingId") || "").trim();
-        packageTitle = String(formData.get("packageTitle") || "").trim();
-        amount = Number(formData.get("amount") || 0);
-      }
-    }
-
-    // Fall back to sample booking lookup when only bookingId is passed
-    if (bookingId && (!packageTitle || !amount)) {
-      const sample = SAMPLE_BOOKINGS.find((b) => b._id === bookingId);
-      if (sample) {
-        packageTitle = packageTitle || sample.packageTitle;
-        amount = amount || sample.totalAmount;
-      }
-    }
-
-    if (!bookingId || !packageTitle || !Number.isFinite(amount) || amount <= 0) {
+    const body = await req.json().catch(() => ({}));
+    const bookingId = String(body.bookingId || "").trim();
+    const bookingObjectId = toObjectId(bookingId);
+    if (!bookingObjectId) {
       return NextResponse.json(
-        { error: "Valid bookingId, packageTitle, and positive amount are required." },
+        { error: "Valid bookingId is required." },
         { status: 400 }
       );
     }
 
-    const unitAmount = Math.round(amount * 100);
+    const db = await getDb();
+    const booking = await db.collection("bookings").findOne({ _id: bookingObjectId });
+    if (!booking) {
+      return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+    }
+
+    const role = String(user.role || "customer").toLowerCase();
+    if (
+      role !== "admin" &&
+      String(booking.customerEmail || "").toLowerCase() !== user.email.toLowerCase()
+    ) {
+      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    }
+
+    if (booking.status !== "completed") {
+      return NextResponse.json(
+        { error: "Payment is only available after the booking is marked Completed." },
+        { status: 400 }
+      );
+    }
+
+    if (booking.paymentStatus === "paid") {
+      return NextResponse.json(
+        { error: "This booking has already been paid." },
+        { status: 400 }
+      );
+    }
+
+    const packageTitle = String(booking.packageTitle || "Catering Service");
+    const amount = Number(booking.totalAmount || 0);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return NextResponse.json(
+        { error: "Invalid booking amount." },
+        { status: 400 }
+      );
+    }
 
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: "payment",
-      customer_email: user?.email || undefined,
+      customer_email: user.email,
       line_items: [
         {
           price_data: {
@@ -70,7 +79,7 @@ export async function POST(req: Request) {
               name: `${packageTitle} (Booking #${bookingId})`,
               description: "Full catering service payment after event completion.",
             },
-            unit_amount: unitAmount,
+            unit_amount: Math.round(amount * 100),
           },
           quantity: 1,
         },
@@ -78,8 +87,8 @@ export async function POST(req: Request) {
       metadata: {
         bookingId,
         packageTitle,
-        userId: user?.id || "",
-        userEmail: user?.email || "",
+        userId: user.id || "",
+        userEmail: user.email,
         integration_identifier: "caterpro_web_001",
       },
       client_reference_id: bookingId,
@@ -87,14 +96,10 @@ export async function POST(req: Request) {
       cancel_url: `${cleanOrigin}/cancel?booking_id=${encodeURIComponent(bookingId)}`,
     });
 
-    if (contentType.includes("application/json")) {
-      return NextResponse.json({
-        url: checkoutSession.url,
-        sessionId: checkoutSession.id,
-      });
-    }
-
-    return NextResponse.redirect(checkoutSession.url as string, 303);
+    return NextResponse.json({
+      url: checkoutSession.url,
+      sessionId: checkoutSession.id,
+    });
   } catch (err: unknown) {
     console.error("Error creating Stripe checkout session:", err);
     const message = err instanceof Error ? err.message : "Failed to start checkout.";

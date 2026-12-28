@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getStripeClient } from "@/lib/stripe";
 import { getServerAuth } from "@/lib/core/server";
 import { getDb } from "@/lib/db";
+import { toObjectId } from "@/lib/serialize";
 
 export async function POST(req: Request) {
   try {
@@ -111,18 +112,21 @@ export async function POST(req: Request) {
 
     await paymentsCollection.insertOne(paymentRecord);
 
-    // 5. Update matching booking document if stored in MongoDB
+    // 5. Update matching booking document in MongoDB
     if (bookingId) {
-      await bookingsCollection.updateOne(
-        { bookingId },
-        {
-          $set: {
-            paymentStatus: "paid",
-            paymentIntentId,
-            paidAt: new Date(),
-          },
-        }
-      );
+      const bookingObjectId = toObjectId(bookingId);
+      if (bookingObjectId) {
+        await bookingsCollection.updateOne(
+          { _id: bookingObjectId },
+          {
+            $set: {
+              paymentStatus: "paid",
+              paymentIntentId,
+              paidAt: new Date(),
+            },
+          }
+        );
+      }
     }
 
     return NextResponse.json({
