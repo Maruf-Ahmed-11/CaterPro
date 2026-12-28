@@ -3,6 +3,7 @@ export type UserRole = "customer" | "manager" | "admin";
 export type BookingStatus =
   | "pending"
   | "confirmed"
+  | "preparation"
   | "in_progress"
   | "completed"
   | "rejected"

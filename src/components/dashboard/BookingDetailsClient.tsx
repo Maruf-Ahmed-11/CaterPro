@@ -27,6 +27,7 @@ import {
 const PROGRESS_STEPS: { key: BookingStatus; label: string }[] = [
   { key: "pending", label: "Pending" },
   { key: "confirmed", label: "Confirmed" },
+  { key: "preparation", label: "Preparation" },
   { key: "in_progress", label: "In Progress" },
   { key: "completed", label: "Completed" },
 ];
@@ -278,7 +279,7 @@ export default function BookingDetailsClient({
                 }}
               />
             </div>
-            <div className="mt-2.5 grid grid-cols-4 gap-2 text-[10px] font-bold uppercase tracking-wider sm:text-[11px]">
+            <div className="mt-2.5 grid grid-cols-5 gap-1 text-[9px] font-bold uppercase tracking-wider sm:text-[11px]">
               {PROGRESS_STEPS.map((step, idx) => (
                 <span
                   key={step.key}

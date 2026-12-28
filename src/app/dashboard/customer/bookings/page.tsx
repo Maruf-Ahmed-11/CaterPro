@@ -29,6 +29,7 @@ interface PaymentRecord {
 const PROGRESS_STEPS: BookingStatus[] = [
   "pending",
   "confirmed",
+  "preparation",
   "in_progress",
   "completed",
 ];
@@ -191,9 +192,10 @@ export default function CustomerBookingsPage() {
                           style={{ width: `${progress}%` }}
                         />
                       </div>
-                      <div className="mt-1.5 flex justify-between text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <div className="mt-1.5 flex justify-between text-[9px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-[10px]">
                         <span>Pending</span>
                         <span>Confirmed</span>
+                        <span>Preparation</span>
                         <span>In Progress</span>
                         <span>Completed</span>
                       </div>

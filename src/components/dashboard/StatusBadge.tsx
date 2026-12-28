@@ -9,6 +9,10 @@ const BOOKING_STYLES: Record<BookingStatus, { label: string; className: string }
     label: "Confirmed",
     className: "badge-amethyst",
   },
+  preparation: {
+    label: "Preparation",
+    className: "badge-amethyst",
+  },
   in_progress: {
     label: "In Progress",
     className: "badge-amethyst",
