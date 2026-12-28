@@ -5,7 +5,8 @@ export type BookingStatus =
   | "confirmed"
   | "in_progress"
   | "completed"
-  | "rejected";
+  | "rejected"
+  | "cancelled";
 
 export type PaymentStatus = "unpaid" | "paid";
 
@@ -27,6 +28,13 @@ export interface Category {
   description: string;
 }
 
+export interface MenuItem {
+  name: string;
+  description?: string;
+  category?: string;
+  image?: string;
+}
+
 export interface CateringPackage {
   _id: string;
   title: string;
@@ -37,7 +45,7 @@ export interface CateringPackage {
   maxGuests: number;
   shortDescription: string;
   description: string;
-  menuItems: string[];
+  menuItems: Array<string | MenuItem>;
   highlights: string[];
   image: string;
   managerName: string;

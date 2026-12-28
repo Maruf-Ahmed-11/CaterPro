@@ -21,6 +21,10 @@ const BOOKING_STYLES: Record<BookingStatus, { label: string; className: string }
     label: "Rejected",
     className: "border border-destructive/30 bg-destructive/10 text-destructive",
   },
+  cancelled: {
+    label: "Cancelled",
+    className: "border border-border bg-muted text-muted-foreground",
+  },
 };
 
 export function BookingStatusBadge({ status }: { status: BookingStatus }) {
