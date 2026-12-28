@@ -162,8 +162,35 @@ export async function DELETE(
       return NextResponse.json({ error: "Not authorized to delete this package." }, { status: 403 });
     }
 
+    const bookingCount = await db
+      .collection("bookings")
+      .countDocuments({ packageId: id });
+
+    if (bookingCount > 0) {
+      // Preserve historical booking records by archiving instead of hard-deleting
+      await db.collection("packages").updateOne(
+        { _id: objectId },
+        {
+          $set: {
+            isAvailable: false,
+            isArchived: true,
+            archivedAt: new Date(),
+          },
+        }
+      );
+      return NextResponse.json({
+        success: true,
+        archived: true,
+        message: `Package has ${bookingCount} existing booking(s), so it was archived to preserve historical records and hidden from new bookings.`,
+      });
+    }
+
     await db.collection("packages").deleteOne({ _id: objectId });
-    return NextResponse.json({ success: true });
+    return NextResponse.json({
+      success: true,
+      archived: false,
+      message: "Package deleted permanently.",
+    });
   } catch (err) {
     console.error("DELETE /api/packages/[id] error:", err);
     return NextResponse.json({ error: "Failed to delete package." }, { status: 500 });

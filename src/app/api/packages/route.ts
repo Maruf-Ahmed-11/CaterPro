@@ -10,6 +10,9 @@ export async function GET(req: Request) {
     const q = searchParams.get("q")?.trim();
 
     const filter: Record<string, unknown> = {};
+    if (!managerEmail) {
+      filter.isArchived = { $ne: true };
+    }
     if (category && category !== "All") {
       filter.category = category;
     }
