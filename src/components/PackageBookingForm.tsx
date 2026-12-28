@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { Calendar, MapPin, ShieldCheck, Users } from "lucide-react";
+import { Calendar, MapPin, Phone, ShieldCheck, Users } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import type { CateringPackage } from "@/types";
 
@@ -18,6 +18,7 @@ export default function PackageBookingForm({ pkg }: PackageBookingFormProps) {
 
   const [eventDate, setEventDate] = useState("");
   const [eventLocation, setEventLocation] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [guestCount, setGuestCount] = useState(pkg.minGuests);
   const [specialRequirements, setSpecialRequirements] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -25,7 +26,7 @@ export default function PackageBookingForm({ pkg }: PackageBookingFormProps) {
   const validGuests = Number.isFinite(guestCount) ? Math.max(0, guestCount) : 0;
   const estimatedTotal = validGuests * pkg.pricePerGuest;
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!session?.user) {
@@ -47,13 +48,34 @@ export default function PackageBookingForm({ pkg }: PackageBookingFormProps) {
     }
 
     setSubmitting(true);
-    window.setTimeout(() => {
-      setSubmitting(false);
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          packageId: pkg._id,
+          eventDate,
+          eventLocation: eventLocation.trim(),
+          customerPhone: customerPhone.trim(),
+          guestCount: validGuests,
+          specialRequirements: specialRequirements.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Could not submit booking request.");
+        return;
+      }
+
       toast.success(
         "Booking request submitted! Your manager will review and confirm shortly."
       );
-      router.push("/dashboard");
-    }, 500);
+      router.push(`/dashboard/bookings/${data.booking._id}`);
+    } catch {
+      toast.error("Network error submitting booking. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -104,6 +126,24 @@ export default function PackageBookingForm({ pkg }: PackageBookingFormProps) {
             value={eventLocation}
             onChange={(e) => setEventLocation(e.target.value)}
             placeholder="Venue name, street, city"
+            className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="booking-phone"
+            className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground"
+          >
+            <Phone className="h-3.5 w-3.5 text-primary" />
+            Contact Phone
+          </label>
+          <input
+            id="booking-phone"
+            type="tel"
+            value={customerPhone}
+            onChange={(e) => setCustomerPhone(e.target.value)}
+            placeholder="+880 1700-000000"
             className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
           />
         </div>

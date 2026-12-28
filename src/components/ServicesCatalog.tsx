@@ -1,31 +1,46 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, Search, SlidersHorizontal, Star, Users } from "lucide-react";
-import type { CateringPackage } from "@/types";
+import { ArrowRight, Loader2, Search, SlidersHorizontal, Star, Users } from "lucide-react";
+import type { CateringPackage, Category } from "@/types";
 
-interface ServicesCatalogProps {
-  packages: CateringPackage[];
-  categories: string[];
-}
-
-export default function ServicesCatalog({
-  packages,
-  categories,
-}: ServicesCatalogProps) {
+export default function ServicesCatalog() {
   const searchParams = useSearchParams();
   const initialCategory = searchParams.get("category") || "All";
 
+  const [packages, setPackages] = useState<CateringPackage[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState(
-    categories.includes(initialCategory) ? initialCategory : "All"
-  );
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc">(
     "featured"
   );
+
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/packages").then((r) => r.json()).catch(() => ({ packages: [] })),
+      fetch("/api/categories").then((r) => r.json()).catch(() => ({ categories: [] })),
+    ])
+      .then(([pkgData, catData]) => {
+        const list: CateringPackage[] = Array.isArray(pkgData.packages)
+          ? pkgData.packages
+          : [];
+        const cats: string[] = Array.isArray(catData.categories)
+          ? (catData.categories as Category[]).map((c) => c.name)
+          : [];
+        // Include any category strings used by packages
+        const combined = Array.from(
+          new Set([...cats, ...list.map((p) => p.category)])
+        ).filter(Boolean);
+        setPackages(list);
+        setCategories(combined);
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -37,7 +52,7 @@ export default function ServicesCatalog({
         pkg.title.toLowerCase().includes(q) ||
         pkg.shortDescription.toLowerCase().includes(q) ||
         pkg.managerName.toLowerCase().includes(q) ||
-        pkg.menuItems.some((item) => item.toLowerCase().includes(q));
+        (pkg.menuItems || []).some((item) => item.toLowerCase().includes(q));
       return matchesCategory && matchesQuery;
     });
 
@@ -50,9 +65,16 @@ export default function ServicesCatalog({
     return list;
   }, [packages, query, selectedCategory, sortBy]);
 
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <div>
-      {/* Controls Bar */}
       <div className="surface-surreal flex flex-col gap-4 rounded-3xl p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative flex-1 lg:max-w-md">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -113,31 +135,35 @@ export default function ServicesCatalog({
         </div>
       </div>
 
-      {/* Results Count */}
       <p className="mt-6 text-xs font-medium text-muted-foreground">
         Showing <span className="font-semibold text-foreground">{filtered.length}</span>{" "}
         catering {filtered.length === 1 ? "package" : "packages"}
       </p>
 
-      {/* Grid */}
       {filtered.length === 0 ? (
         <div className="surface-surreal mt-6 rounded-3xl px-6 py-16 text-center">
           <p className="text-lg font-bold text-foreground">
-            No matching packages found
+            {packages.length === 0
+              ? "No catering packages published yet"
+              : "No matching packages found"}
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Try clearing your search term or selecting a different event category.
+            {packages.length === 0
+              ? "Catering Managers can create packages from their dashboard."
+              : "Try clearing your search term or selecting a different category."}
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              setQuery("");
-              setSelectedCategory("All");
-            }}
-            className="mt-5 cursor-pointer rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground"
-          >
-            Reset Filters
-          </button>
+          {packages.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setSelectedCategory("All");
+              }}
+              className="mt-5 cursor-pointer rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground"
+            >
+              Reset Filters
+            </button>
+          )}
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -155,7 +181,8 @@ export default function ServicesCatalog({
                   unoptimized
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
-                <span className="badge-amethyst absolute left-3 top-3 rounded-full px-3 py-1 text-[11px] font-semibold backdrop-blur-sm">
+                <span className="badge-photo absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.07em]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" />
                   {pkg.category}
                 </span>
               </div>
@@ -164,7 +191,9 @@ export default function ServicesCatalog({
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1 font-semibold text-foreground">
                     <Star className="h-3.5 w-3.5 fill-primary text-primary" />
-                    {pkg.rating.toFixed(1)} ({pkg.reviewCount})
+                    {pkg.rating > 0
+                      ? `${pkg.rating.toFixed(1)} (${pkg.reviewCount})`
+                      : "New"}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Users className="h-3.5 w-3.5" />
