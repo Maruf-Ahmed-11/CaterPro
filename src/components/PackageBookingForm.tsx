@@ -79,13 +79,13 @@ export default function PackageBookingForm({ pkg }: PackageBookingFormProps) {
   };
 
   return (
-    <div className="surface-surreal sticky top-24 rounded-3xl p-6">
+    <div id="booking-form" className="surface-surreal sticky top-24 scroll-mt-24 rounded-3xl p-6">
       <div className="flex items-baseline justify-between border-b border-border pb-4">
         <div>
           <span className="text-3xl font-bold text-foreground">
-            ${pkg.pricePerGuest}
+            ৳{pkg.pricePerGuest.toLocaleString()}
           </span>
-          <span className="text-sm text-muted-foreground"> / guest</span>
+          <span className="text-sm text-muted-foreground"> / person</span>
         </div>
         <span className="badge-moss rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
           {pkg.isAvailable ? "Available" : "Booked Out"}
@@ -193,13 +193,13 @@ export default function PackageBookingForm({ pkg }: PackageBookingFormProps) {
         <div className="rounded-2xl bg-secondary/70 p-4 text-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span>
-              ${pkg.pricePerGuest} × {validGuests} guests
+              ৳{pkg.pricePerGuest.toLocaleString()} × {validGuests} guests
             </span>
-            <span>${estimatedTotal.toLocaleString()}</span>
+            <span>৳{estimatedTotal.toLocaleString()} BDT</span>
           </div>
           <div className="mt-2 flex items-center justify-between border-t border-border pt-2 font-bold text-foreground">
             <span>Estimated Total</span>
-            <span>${estimatedTotal.toLocaleString()}</span>
+            <span>৳{estimatedTotal.toLocaleString()} BDT</span>
           </div>
         </div>
 
@@ -208,7 +208,7 @@ export default function PackageBookingForm({ pkg }: PackageBookingFormProps) {
           disabled={submitting || !pkg.isAvailable}
           className="glow-amethyst flex h-11 w-full cursor-pointer items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {submitting ? "Submitting Request..." : "Request Booking"}
+          {submitting ? "Submitting Request..." : "Book This Package"}
         </button>
 
         {!session?.user && (
