@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import CaterProAssistant from "@/components/CaterProAssistant";
 import { Toaster } from "react-hot-toast";
 
 const geistSans = Geist({
@@ -45,6 +46,7 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <Footer />
         </Suspense>
+        <CaterProAssistant />
         <Toaster
           position="top-center"
           toastOptions={{
