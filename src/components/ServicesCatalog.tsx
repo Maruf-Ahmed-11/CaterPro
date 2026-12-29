@@ -377,24 +377,26 @@ export default function ServicesCatalog() {
         </div>
       ) : (
         <div
-          className={`mt-6 grid grid-cols-1 gap-6 transition-opacity md:grid-cols-2 lg:grid-cols-3 ${
+          className={`mt-8 grid grid-cols-1 gap-6 transition-opacity md:grid-cols-2 lg:grid-cols-3 ${
             fetching ? "opacity-70" : "opacity-100"
           }`}
         >
-          {packages.map((pkg) => (
+          {packages.map((pkg, idx) => (
             <article
               key={pkg._id}
-              className="surface-surreal group flex flex-col overflow-hidden rounded-3xl transition-all hover:-translate-y-1 hover:border-primary/50"
+              className="surface-surreal group flex flex-col overflow-hidden rounded-3xl border border-border/80 shadow-[0_14px_34px_-12px_rgba(12,10,36,0.22)] transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/60 hover:shadow-[0_24px_48px_-14px_rgba(110,58,224,0.32)] dark:border-white/12 dark:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.75)] dark:hover:border-[#B89EFF]/55 dark:hover:shadow-[0_24px_52px_-12px_rgba(139,92,246,0.35)]"
             >
-              <div className="relative h-56 w-full overflow-hidden">
-                <Image
-                  src={pkg.image}
-                  alt={pkg.title}
-                  fill
-                  unoptimized
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <span className="badge-photo absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.07em]">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-secondary">
+                <Link href={`${detailBase}/${pkg._id}`} className="block h-full w-full">
+                  <Image
+                    src={pkg.image}
+                    alt={pkg.title}
+                    fill
+                    unoptimized
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </Link>
+                <span className="badge-photo pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]">
                   <span className="h-1.5 w-1.5 rounded-full bg-success" />
                   {pkg.category}
                 </span>
@@ -418,46 +420,59 @@ export default function ServicesCatalog() {
                 </button>
               </div>
 
-              <div className="flex flex-1 flex-col p-6">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1 font-semibold text-foreground">
-                    <Star className="h-3.5 w-3.5 fill-primary text-primary" />
-                    {pkg.rating > 0
-                      ? `${pkg.rating.toFixed(1)} (${pkg.reviewCount})`
-                      : "New"}
+              <div className="flex flex-1 flex-col p-5">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <span className="font-mono text-primary dark:text-[#B89EFF]">
+                    {String(startIndex + idx + 1).padStart(2, "0")}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-medium">
-                    <Users className="h-3.5 w-3.5 text-primary" />
-                    Min. {pkg.minGuests} guests
+                  <span className="inline-flex items-center gap-2 normal-case tracking-normal">
+                    <span className="inline-flex items-center gap-1 font-semibold text-foreground">
+                      <Star className="h-3 w-3 fill-primary text-primary" />
+                      {pkg.rating > 0
+                        ? `${pkg.rating.toFixed(1)} (${pkg.reviewCount})`
+                        : "New"}
+                    </span>
+                    <span className="opacity-40">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="h-3 w-3 text-primary" />
+                      Min. {pkg.minGuests} guests
+                    </span>
                   </span>
                 </div>
 
-                <h2 className="mt-3 text-xl font-bold tracking-tight text-foreground group-hover:text-primary">
-                  {pkg.title}
-                </h2>
-                <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">
-                  {pkg.shortDescription}
-                </p>
+                <Link href={`${detailBase}/${pkg._id}`}>
+                  <h2 className="mt-2.5 text-lg font-bold leading-snug tracking-tight text-foreground transition-colors group-hover:text-primary dark:group-hover:text-[#D2C1FF]">
+                    {pkg.title}
+                  </h2>
+                </Link>
 
-                <p className="mt-4 text-xs text-muted-foreground">
+                <div className="mt-2 flex-1">
+                  <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
+                    {pkg.shortDescription}
+                  </p>
+                </div>
+
+                <p className="mt-3 text-xs text-muted-foreground">
                   Curated by{" "}
                   <span className="font-semibold text-foreground">
                     {pkg.managerName}
                   </span>
                 </p>
 
-                <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
-                  <div>
-                    <span className="text-xl font-bold text-foreground">
+                <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/70 pt-3.5">
+                  <div className="tabular-kpi">
+                    <span className="text-xl font-bold tracking-tight text-foreground">
                       ৳{pkg.pricePerGuest.toLocaleString()}
                     </span>
-                    <span className="text-xs text-muted-foreground"> / person</span>
+                    <span className="ml-1 text-[11px] font-medium text-muted-foreground">
+                      / guest
+                    </span>
                   </div>
                   <Link
                     href={`${detailBase}/${pkg._id}`}
-                    className="inline-flex items-center gap-1 rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-accent-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition-all hover:border-primary hover:bg-primary hover:text-primary-foreground"
                   >
-                    <span>View Details</span>
+                    <span>View</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
