@@ -29,7 +29,6 @@ function SignInForm() {
       ? callbackUrl
       : "/dashboard";
   const authError = searchParams.get("error");
-  const loggedOut = searchParams.get("loggedOut") === "1";
 
   const formRef = useRef<HTMLFormElement>(null);
   const [email, setEmail] = useState("");
@@ -38,12 +37,12 @@ function SignInForm() {
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // If user is already authenticated (and didn't just log out), leave /sign-in immediately
+  // If user is already authenticated, leave /sign-in immediately
   useEffect(() => {
-    if (!sessionPending && session?.user && !loggedOut) {
+    if (!sessionPending && session?.user) {
       window.location.replace(safeCallbackUrl);
     }
-  }, [sessionPending, session?.user, loggedOut, safeCallbackUrl]);
+  }, [sessionPending, session?.user, safeCallbackUrl]);
 
   useEffect(() => {
     if (authError) {
@@ -58,13 +57,9 @@ function SignInForm() {
       setPassword("");
     };
     clearFields();
-    const timer1 = window.setTimeout(clearFields, 100);
-    const timer2 = window.setTimeout(clearFields, 400);
-    return () => {
-      window.clearTimeout(timer1);
-      window.clearTimeout(timer2);
-    };
-  }, [authError, loggedOut]);
+    const timer = window.setTimeout(clearFields, 100);
+    return () => window.clearTimeout(timer);
+  }, [authError]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -114,7 +109,7 @@ function SignInForm() {
     }
   };
 
-  if (!sessionPending && session?.user && !loggedOut) {
+  if (!sessionPending && session?.user) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] w-full items-center justify-center px-4 py-16">
         <div className="surface-surreal flex flex-col items-center rounded-3xl px-8 py-10 text-center">

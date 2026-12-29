@@ -134,7 +134,7 @@ export default function DashboardShell({
       // ignore storage errors
     }
     toast.success("Logged out successfully");
-    window.location.assign("/sign-in?loggedOut=1");
+    window.location.replace("/sign-in");
   };
 
   const isActive = (href: string) => {

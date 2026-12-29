@@ -4,11 +4,11 @@ import type { NextRequest } from "next/server";
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Check only the actual BetterAuth session token cookie (never auxiliary state/pkce cookies)
+  // Check BetterAuth session cookies (supports plain, __Secure-, and chunked cookies)
   const hasSession = request.cookies.getAll().some(
     (cookie) =>
-      (cookie.name === "better-auth.session_token" ||
-        cookie.name === "__Secure-better-auth.session_token" ||
+      (cookie.name.includes("better-auth.session_token") ||
+        cookie.name.includes("better-auth.session_data") ||
         cookie.name.endsWith(".session_token")) &&
       Boolean(cookie.value && cookie.value.trim() !== "")
   );
