@@ -84,7 +84,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="surface-surreal absolute left-0 top-11 z-50 w-72 overflow-hidden rounded-2xl border border-border shadow-xl lg:left-auto lg:right-0">
+        <div className="surface-surreal absolute right-0 top-11 z-50 w-72 overflow-hidden rounded-2xl border border-border shadow-2xl sm:w-80 lg:left-0 lg:right-auto">
           <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
             <p className="text-xs font-bold text-foreground">Notifications</p>
             {unreadCount > 0 && (
