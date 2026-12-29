@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -8,6 +8,7 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Heart,
   Loader2,
   RotateCcw,
   Search,
@@ -15,6 +16,7 @@ import {
   Star,
   Users,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import type { CateringPackage, Category } from "@/types";
 
 const PAGE_SIZE = 6;
@@ -29,10 +31,19 @@ export default function ServicesCatalog() {
   const [packages, setPackages] = useState<CateringPackage[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetching, setFetching] = useState(false);
+  const [total, setTotal] = useState(0);
+  const [totalAvailable, setTotalAvailable] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set());
+
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState(urlCategory);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
+  const [debouncedMinPrice, setDebouncedMinPrice] = useState("");
+  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState("");
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc">(
     "featured"
   );
@@ -45,6 +56,127 @@ export default function ServicesCatalog() {
     });
     return () => window.cancelAnimationFrame(frame);
   }, [urlCategory]);
+
+  // Debounce free-text search & price inputs before querying backend API
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query.trim());
+      setDebouncedMinPrice(minPrice.trim());
+      setDebouncedMaxPrice(maxPrice.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [query, minPrice, maxPrice]);
+
+  // Load categories list & user wishlist once
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/categories")
+      .then((r) => r.json())
+      .catch(() => ({ categories: [] }))
+      .then((catData) => {
+        if (cancelled) return;
+        const cats: string[] = Array.isArray(catData.categories)
+          ? (catData.categories as Category[]).map((c) => c.name)
+          : [];
+        setCategories(Array.from(new Set(cats)).filter(Boolean));
+      });
+    fetch("/api/wishlist")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data || !Array.isArray(data.wishlistIds)) return;
+        setWishlistIds(new Set(data.wishlistIds.map(String)));
+      })
+      .catch(() => {
+        // user may not be signed in
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const toggleWishlist = async (packageId: string) => {
+    try {
+      const res = await fetch("/api/wishlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ packageId }),
+      });
+      if (res.status === 401) {
+        toast.error("Please log in to save packages to your wishlist.");
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Could not update wishlist.");
+        return;
+      }
+      setWishlistIds((prev) => {
+        const next = new Set(prev);
+        if (data.saved) next.add(packageId);
+        else next.delete(packageId);
+        return next;
+      });
+      toast.success(data.saved ? "Saved to wishlist!" : "Removed from wishlist.");
+    } catch {
+      toast.error("Network error updating wishlist.");
+    }
+  };
+
+  // Backend-driven search, filtering, sorting, and pagination
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams();
+    params.set("page", String(page));
+    params.set("limit", String(PAGE_SIZE));
+    params.set("sort", sortBy);
+
+    if (selectedCategory && selectedCategory.toLowerCase() !== "all") {
+      params.set("category", selectedCategory);
+    }
+    if (debouncedQuery) {
+      params.set("q", debouncedQuery);
+    }
+    if (debouncedMinPrice !== "") {
+      params.set("minPrice", debouncedMinPrice);
+    }
+    if (debouncedMaxPrice !== "") {
+      params.set("maxPrice", debouncedMaxPrice);
+    }
+
+    const startFrame = window.requestAnimationFrame(() => {
+      if (!cancelled) setFetching(true);
+    });
+
+    fetch(`/api/packages?${params.toString()}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return;
+        const list: CateringPackage[] = Array.isArray(data.packages)
+          ? data.packages
+          : [];
+        setPackages(list);
+        setTotal(Number(data.total ?? list.length));
+        setTotalAvailable(Number(data.totalAvailable ?? data.total ?? list.length));
+        setTotalPages(Math.max(1, Number(data.totalPages ?? 1)));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setPackages([]);
+        setTotal(0);
+        setTotalPages(1);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+          setFetching(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(startFrame);
+    };
+  }, [selectedCategory, debouncedQuery, debouncedMinPrice, debouncedMaxPrice, sortBy, page]);
 
   const handleSelectCategory = (cat: string) => {
     setSelectedCategory(cat);
@@ -60,27 +192,6 @@ export default function ServicesCatalog() {
     router.replace(qs ? `${base}?${qs}` : base, { scroll: false });
   };
 
-  useEffect(() => {
-    Promise.all([
-      fetch("/api/packages").then((r) => r.json()).catch(() => ({ packages: [] })),
-      fetch("/api/categories").then((r) => r.json()).catch(() => ({ categories: [] })),
-    ])
-      .then(([pkgData, catData]) => {
-        const list: CateringPackage[] = Array.isArray(pkgData.packages)
-          ? pkgData.packages
-          : [];
-        const cats: string[] = Array.isArray(catData.categories)
-          ? (catData.categories as Category[]).map((c) => c.name)
-          : [];
-        const combined = Array.from(
-          new Set([...cats, ...list.map((p) => p.category)])
-        ).filter(Boolean);
-        setPackages(list);
-        setCategories(combined);
-      })
-      .finally(() => setLoading(false));
-  }, []);
-
   const hasActiveFilters =
     Boolean(query.trim()) ||
     selectedCategory.toLowerCase() !== "all" ||
@@ -90,51 +201,18 @@ export default function ServicesCatalog() {
 
   const clearFilters = () => {
     setQuery("");
+    setDebouncedQuery("");
     setMinPrice("");
     setMaxPrice("");
+    setDebouncedMinPrice("");
+    setDebouncedMaxPrice("");
     setSortBy("featured");
     setPage(1);
     handleSelectCategory("All");
   };
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const targetCat = selectedCategory.trim().toLowerCase();
-    const min = minPrice !== "" ? Number(minPrice) : null;
-    const max = maxPrice !== "" ? Number(maxPrice) : null;
-
-    const list = packages.filter((pkg) => {
-      const pkgCat = String(pkg.category || "").trim().toLowerCase();
-      const matchesCategory =
-        targetCat === "all" || pkgCat === targetCat || pkgCat.includes(targetCat);
-      const matchesQuery =
-        !q ||
-        pkg.title.toLowerCase().includes(q) ||
-        pkg.shortDescription.toLowerCase().includes(q) ||
-        pkg.managerName.toLowerCase().includes(q) ||
-        (pkg.menuItems || []).some((item) =>
-          (typeof item === "string" ? item : item.name || "")
-            .toLowerCase()
-            .includes(q)
-        );
-      const matchesMin = min === null || !Number.isFinite(min) || pkg.pricePerGuest >= min;
-      const matchesMax = max === null || !Number.isFinite(max) || pkg.pricePerGuest <= max;
-      return matchesCategory && matchesQuery && matchesMin && matchesMax;
-    });
-
-    if (sortBy === "price-asc") {
-      return [...list].sort((a, b) => a.pricePerGuest - b.pricePerGuest);
-    }
-    if (sortBy === "price-desc") {
-      return [...list].sort((a, b) => b.pricePerGuest - a.pricePerGuest);
-    }
-    return list;
-  }, [packages, query, selectedCategory, minPrice, maxPrice, sortBy]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const startIndex = (safePage - 1) * PAGE_SIZE;
-  const paginated = filtered.slice(startIndex, startIndex + PAGE_SIZE);
 
   if (loading) {
     return (
@@ -261,23 +339,29 @@ export default function ServicesCatalog() {
         <p>
           Showing{" "}
           <span className="font-semibold text-foreground">
-            {filtered.length === 0 ? 0 : `${startIndex + 1}–${Math.min(startIndex + PAGE_SIZE, filtered.length)}`}
+            {total === 0 ? 0 : `${startIndex + 1}–${Math.min(startIndex + PAGE_SIZE, total)}`}
           </span>{" "}
-          of <span className="font-semibold text-foreground">{filtered.length}</span> matching{" "}
-          {filtered.length === 1 ? "package" : "packages"} ({packages.length} total available)
+          of <span className="font-semibold text-foreground">{total}</span> matching{" "}
+          {total === 1 ? "package" : "packages"} ({totalAvailable} total available)
         </p>
+        {fetching && (
+          <span className="inline-flex items-center gap-1.5 text-primary">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Updating results...
+          </span>
+        )}
       </div>
 
       {/* Grid */}
-      {paginated.length === 0 ? (
+      {packages.length === 0 ? (
         <div className="surface-surreal mt-6 rounded-3xl px-6 py-16 text-center">
           <p className="text-lg font-bold text-foreground">
-            {packages.length === 0
+            {totalAvailable === 0
               ? "No catering packages published yet"
               : "No matching packages found"}
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            {packages.length === 0
+            {totalAvailable === 0
               ? "Catering Managers can create packages from their dashboard."
               : "Try adjusting your search term, category, or price range."}
           </p>
@@ -292,8 +376,12 @@ export default function ServicesCatalog() {
           )}
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {paginated.map((pkg) => (
+        <div
+          className={`mt-6 grid grid-cols-1 gap-6 transition-opacity md:grid-cols-2 lg:grid-cols-3 ${
+            fetching ? "opacity-70" : "opacity-100"
+          }`}
+        >
+          {packages.map((pkg) => (
             <article
               key={pkg._id}
               className="surface-surreal group flex flex-col overflow-hidden rounded-3xl transition-all hover:-translate-y-1 hover:border-primary/50"
@@ -310,6 +398,24 @@ export default function ServicesCatalog() {
                   <span className="h-1.5 w-1.5 rounded-full bg-success" />
                   {pkg.category}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => toggleWishlist(pkg._id)}
+                  aria-label={
+                    wishlistIds.has(pkg._id)
+                      ? `Remove ${pkg.title} from wishlist`
+                      : `Save ${pkg.title} to wishlist`
+                  }
+                  className="absolute right-3 top-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-background/85 text-foreground backdrop-blur-sm transition-colors hover:text-primary"
+                >
+                  <Heart
+                    className={`h-4 w-4 ${
+                      wishlistIds.has(pkg._id)
+                        ? "fill-primary text-primary"
+                        : ""
+                    }`}
+                  />
+                </button>
               </div>
 
               <div className="flex flex-1 flex-col p-6">
