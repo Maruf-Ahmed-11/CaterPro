@@ -203,13 +203,22 @@ export default function BookingDetailsClient({
 
   return (
     <div className="space-y-6">
-      <Link
-        href={backHref}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-primary"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        <span>{backLabel}</span>
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link
+          href={backHref}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-primary"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>{backLabel}</span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+        >
+          <span>Download / Print PDF</span>
+        </button>
+      </div>
 
       {/* Main Summary Card */}
       <div className="surface-surreal rounded-3xl p-6 sm:p-8">

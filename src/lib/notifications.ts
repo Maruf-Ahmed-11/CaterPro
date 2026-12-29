@@ -1,4 +1,5 @@
 import { getDb } from "@/lib/db";
+import { sendTransactionalEmail } from "@/lib/email";
 
 export type NotificationType =
   | "booking_submitted"
@@ -28,6 +29,11 @@ export async function createNotification(input: {
       link: input.link || "/dashboard",
       read: false,
       createdAt: new Date(),
+    });
+    void sendTransactionalEmail({
+      to: email,
+      subject: `CaterPro: ${input.title}`,
+      text: `${input.message}\n\nView details: ${input.link || "/dashboard"}`,
     });
   } catch (err) {
     // Notification failures must never block primary booking/payment operations
