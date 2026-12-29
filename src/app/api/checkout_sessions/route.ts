@@ -14,8 +14,14 @@ export async function POST(req: Request) {
       headersList.get("origin") ||
       process.env.BETTER_AUTH_URL ||
       process.env.NEXT_PUBLIC_BETTER_AUTH_URL ||
-      "http://localhost:3000";
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
     const cleanOrigin = rawOrigin.replace(/\/$/, "");
+    if (!cleanOrigin) {
+      return NextResponse.json(
+        { error: "Application origin URL is not configured." },
+        { status: 500 }
+      );
+    }
 
     const authResult = await requireAuth();
     if (!authResult.ok) return authResult.response;
