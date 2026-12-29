@@ -9,12 +9,9 @@ const hasGoogleOAuth = Boolean(
   process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
 );
 
-const PROD_CLIENT_URL = "https://cater-r3k7isnd8-mugiwara14.vercel.app";
-
 const trustedOrigins = Array.from(
   new Set(
     [
-      PROD_CLIENT_URL,
       "https://*.vercel.app",
       "http://localhost:3000",
       process.env.BETTER_AUTH_URL,
@@ -29,7 +26,9 @@ export const auth = betterAuth({
   baseURL:
     process.env.BETTER_AUTH_URL ||
     process.env.NEXT_PUBLIC_BETTER_AUTH_URL ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : PROD_CLIENT_URL),
+    (process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000"),
   database: mongodbAdapter(db, {
     client: mongoClient,
   }),
