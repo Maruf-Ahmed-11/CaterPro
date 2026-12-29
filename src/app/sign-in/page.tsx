@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, Suspense, useEffect, useState } from "react";
+import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Loader2,
   Lock,
   Mail,
   ShieldCheck,
@@ -20,6 +21,7 @@ import Logo from "@/components/Logo";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 
 function SignInForm() {
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
   const safeCallbackUrl =
@@ -27,12 +29,21 @@ function SignInForm() {
       ? callbackUrl
       : "/dashboard";
   const authError = searchParams.get("error");
+  const loggedOut = searchParams.get("loggedOut") === "1";
 
+  const formRef = useRef<HTMLFormElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // If user is already authenticated (and didn't just log out), leave /sign-in immediately
+  useEffect(() => {
+    if (!sessionPending && session?.user && !loggedOut) {
+      window.location.replace(safeCallbackUrl);
+    }
+  }, [sessionPending, session?.user, loggedOut, safeCallbackUrl]);
 
   useEffect(() => {
     if (authError) {
@@ -41,12 +52,19 @@ function SignInForm() {
       const frame = window.requestAnimationFrame(() => setFormError(msg));
       return () => window.cancelAnimationFrame(frame);
     }
-    const timer = window.setTimeout(() => {
+    const clearFields = () => {
+      formRef.current?.reset();
       setEmail("");
       setPassword("");
-    }, 80);
-    return () => window.clearTimeout(timer);
-  }, [authError]);
+    };
+    clearFields();
+    const timer1 = window.setTimeout(clearFields, 100);
+    const timer2 = window.setTimeout(clearFields, 400);
+    return () => {
+      window.clearTimeout(timer1);
+      window.clearTimeout(timer2);
+    };
+  }, [authError, loggedOut]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -95,6 +113,19 @@ function SignInForm() {
       setLoading(false);
     }
   };
+
+  if (!sessionPending && session?.user && !loggedOut) {
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] w-full items-center justify-center px-4 py-16">
+        <div className="surface-surreal flex flex-col items-center rounded-3xl px-8 py-10 text-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="mt-4 text-sm font-semibold text-foreground">
+            Redirecting to your dashboard...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl items-center px-4 py-10 sm:px-6 lg:px-8">
@@ -174,7 +205,7 @@ function SignInForm() {
             Sign in with your CaterPro account to manage events and bookings.
           </p>
 
-          <form onSubmit={handleSubmit} autoComplete="off" className="mt-7 space-y-4">
+          <form ref={formRef} onSubmit={handleSubmit} autoComplete="off" className="mt-7 space-y-4">
             {formError && (
               <div
                 role="alert"
