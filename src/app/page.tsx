@@ -188,71 +188,73 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col">
-      {/* HERO SECTION */}
-      <section className="relative overflow-hidden border-b border-border/70">
+      {/* HERO SECTION (Grainy atmospheric dark editorial band) */}
+      <section className="bg-editorial-grain relative overflow-hidden border-b border-white/10 text-[#EEF0F6]">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-32 right-0 h-96 w-96 rounded-full bg-primary/15 blur-3xl"
+          className="pointer-events-none absolute -top-32 right-0 h-96 w-96 rounded-full bg-[#8B5CF6]/20 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 h-72 w-72 rounded-full bg-success/10 blur-3xl"
+          className="pointer-events-none absolute bottom-0 left-0 h-72 w-72 rounded-full bg-[#8FA866]/15 blur-3xl"
         />
 
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-12 lg:px-8">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-12 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, ease: "easeOut" }}
             className="lg:col-span-7"
           >
-            <span className="badge-amethyst inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold tracking-wide">
-              <Sparkles className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#B89EFF]/35 bg-[#8B5CF6]/15 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D8CAFF] backdrop-blur-sm">
+              <Sparkles className="h-3.5 w-3.5 text-[#B89EFF]" />
               <span>Centralized Catering Service Management</span>
             </span>
 
-            <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-5xl lg:text-6xl">
-              Orchestrate unforgettable{" "}
-              <span className="text-amethyst-gradient">feasts & events</span>{" "}
-              without the back-and-forth.
+            <h1 className="mt-6 text-4xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-5xl lg:text-6xl">
+              Orchestrate{" "}
+              <span className="font-editorial text-[#D2C1FF]">unforgettable</span>{" "}
+              feasts &amp; events{" "}
+              <span className="text-[#9FA5C3]">without the back-and-forth.</span>
             </h1>
 
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-[#B2B7D2] sm:text-lg">
               CaterPro connects hosts with verified catering teams in one calm,
               organized workspace. Compare transparent menus, confirm bookings
               with zero upfront payment, and settle securely only after your
               event is completed.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+            <div className="mt-9 flex flex-wrap items-center gap-6">
               <Link
                 href="/services"
-                className="glow-amethyst inline-flex h-12 items-center gap-2 rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground transition-all hover:opacity-95 active:scale-[0.98]"
+                className="glow-amethyst inline-flex h-12 items-center gap-2 rounded-full bg-[#8B5CF6] px-7 text-sm font-semibold text-[#0C0A24] transition-all hover:bg-[#9E78FF] active:scale-[0.98]"
               >
                 <span>Explore Catering Services</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href={canPublish ? "/dashboard" : "/contact"}
-                className="inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card px-7 text-sm font-semibold text-foreground transition-colors hover:border-primary/50 hover:text-primary"
+                className="link-underline-arrow text-sm font-medium text-[#E5E8F5] hover:text-[#D2C1FF]"
               >
                 <span>
                   {canPublish ? "Open Manager Studio" : "Become a Catering Partner"}
                 </span>
+                <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
-            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t border-border/80 pt-6 text-xs font-medium text-muted-foreground">
+            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t border-white/10 pt-6 text-xs font-medium text-[#A5AAC6]">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-success" />
+                <CheckCircle2 className="h-4 w-4 text-[#8FA866]" />
                 Zero upfront booking deposit
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-primary" />
+                <ShieldCheck className="h-4 w-4 text-[#B89EFF]" />
                 Admin-verified catering teams
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CreditCard className="h-4 w-4 text-primary" />
+                <CreditCard className="h-4 w-4 text-[#B89EFF]" />
                 Stripe checkout after completion
               </span>
             </div>
@@ -262,50 +264,56 @@ export default function HomePage() {
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
-            className="relative lg:col-span-5"
+            className="relative space-y-4 lg:col-span-5"
           >
-            <div className="surface-surreal relative overflow-hidden rounded-3xl p-3">
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl">
+            {/* Primary Featured Image Card (2/3 visual weight + gentle tilted float) */}
+            <motion.div
+              animate={{ y: [0, -8, 0], rotate: [1.5, 0.5, 1.5] }}
+              whileHover={{ rotate: 0, scale: 1.015 }}
+              transition={{ duration: 4.8, repeat: Infinity, ease: "easeInOut" }}
+              className="surface-surreal relative overflow-hidden rounded-3xl p-2.5 shadow-2xl"
+            >
+              <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl">
                 <Image
                   src={
                     featuredPkg?.image ||
-                    "https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1000&q=80"
+                    "https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1400&q=90"
                   }
                   alt={featuredPkg?.title || "Curated banquet catering spread"}
                   fill
                   unoptimized
                   priority
-                  className="object-cover"
+                  className="object-cover object-top"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#0C0A24]/92 via-[#0C0A24]/25 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-[#0C0A24]/85 via-[#0C0A24]/15 to-transparent"
                 />
 
                 {featuredPkg && (
-                  <span className="badge-photo absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.07em]">
+                  <span className="badge-photo absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.07em]">
                     <span className="h-1.5 w-1.5 rounded-full bg-success" />
                     {featuredPkg.category}
                   </span>
                 )}
 
-                <div className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/15 bg-[#0C0A24]/82 p-4 text-[#EEF0F6] backdrop-blur-md">
+                <div className="absolute inset-x-3.5 bottom-3.5 rounded-2xl border border-white/15 bg-[#0C0A24]/80 p-3.5 text-[#EEF0F6] backdrop-blur-md">
                   <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-widest text-[#B89EFF]">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-[#B89EFF]">
                         {featuredPkg ? "Featured Live Package" : "Pay After Completion"}
                       </p>
-                      <p className="mt-0.5 text-base font-bold">
+                      <p className="mt-0.5 truncate text-sm font-bold sm:text-base">
                         {featuredPkg?.title || "Events Served Without Friction"}
                       </p>
                     </div>
                     {featuredPkg && (
-                      <span className="rounded-full bg-[#8FA866]/20 px-3 py-1 text-xs font-semibold text-[#CFE3AC] ring-1 ring-[#8FA866]/40">
+                      <span className="shrink-0 rounded-full bg-[#8FA866]/20 px-2.5 py-1 text-[11px] font-semibold text-[#CFE3AC] ring-1 ring-[#8FA866]/40">
                         ৳{featuredPkg.pricePerGuest.toLocaleString()} / person
                       </span>
                     )}
                   </div>
-                  <div className="mt-3 flex items-center justify-between text-xs text-[#A5AAC6]">
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-[#A5AAC6]">
                     <span className="inline-flex items-center gap-1">
                       <Users className="h-3.5 w-3.5 text-[#B89EFF]" />
                       {featuredPkg
@@ -319,11 +327,11 @@ export default function HomePage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Rotating Secondary Package Preview (no overlap, cycles every 3.5s) */}
+            {/* Rotating Secondary Package Carousel (~1/3 visual weight below) */}
             {activeSecondary && (
-              <div className="surface-surreal mt-4 overflow-hidden rounded-2xl p-2.5 transition-all hover:border-primary/50">
+              <div className="surface-surreal overflow-hidden rounded-2xl p-2.5 transition-all hover:border-primary/50">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={activeSecondary._id}
@@ -336,7 +344,7 @@ export default function HomePage() {
                       href={`/services/${activeSecondary._id}`}
                       className="group flex items-center gap-3.5"
                     >
-                      <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl">
+                      <div className="relative aspect-[16/10] w-32 shrink-0 overflow-hidden rounded-xl sm:w-36">
                         <Image
                           src={activeSecondary.image}
                           alt={activeSecondary.title}
@@ -391,11 +399,12 @@ export default function HomePage() {
       <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <span className="badge-moss inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
               Popular Occasions
-            </span>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground">
-              Popular Catering Categories
+            </p>
+            <h2 className="mt-2.5 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+              <span className="text-muted-foreground">Every table, curated.</span>{" "}
+              Popular catering categories.
             </h2>
             <p className="mt-2 max-w-xl text-sm text-muted-foreground">
               Select an occasion to browse tailored catering packages, sample menus, and per-person pricing.
@@ -403,7 +412,7 @@ export default function HomePage() {
           </div>
           <Link
             href="/services"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+            className="link-underline-arrow text-sm font-semibold text-foreground hover:text-primary"
           >
             <span>Browse all packages</span>
             <ArrowRight className="h-4 w-4" />
@@ -474,16 +483,21 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <span className="badge-amethyst inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-success">
                 Curated Menus
-              </span>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground">
-                Available catering packages
+              </p>
+              <h2 className="mt-2.5 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                <span className="text-muted-foreground">For your table.</span>{" "}
+                Signature{" "}
+                <span className="font-editorial text-primary dark:text-[#D2C1FF]">
+                  catering
+                </span>{" "}
+                packages.
               </h2>
             </div>
             <Link
               href="/services"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              className="link-underline-arrow text-sm font-semibold text-foreground hover:text-primary"
             >
               <span>View full catalog</span>
               <ArrowRight className="h-4 w-4" />
@@ -534,13 +548,16 @@ export default function HomePage() {
               </Link>
             </div>
           ) : (
-            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-              {packages.slice(0, 4).map((pkg) => (
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {packages.slice(0, 4).map((pkg, idx) => (
                 <article
                   key={pkg._id}
-                  className="surface-surreal group flex flex-col overflow-hidden rounded-3xl transition-all hover:-translate-y-1 hover:border-primary/50"
+                  className="surface-surreal group flex flex-col overflow-hidden rounded-3xl border border-border/80 shadow-[0_14px_34px_-12px_rgba(12,10,36,0.22)] transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/60 hover:shadow-[0_24px_48px_-14px_rgba(110,58,224,0.32)] dark:border-white/12 dark:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.75)] dark:hover:border-[#B89EFF]/55 dark:hover:shadow-[0_24px_52px_-12px_rgba(139,92,246,0.35)]"
                 >
-                  <div className="relative h-48 w-full overflow-hidden">
+                  <Link
+                    href={`/services/${pkg._id}`}
+                    className="relative aspect-[4/3] w-full overflow-hidden bg-secondary"
+                  >
                     <Image
                       src={pkg.image}
                       alt={pkg.title}
@@ -548,45 +565,57 @@ export default function HomePage() {
                       unoptimized
                       className="object-cover transition-transform duration-500 group-hover:scale-105"
                     />
-                    <span className="badge-photo absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.07em]">
+                    <span className="badge-photo absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]">
                       <span className="h-1.5 w-1.5 rounded-full bg-success" />
                       {pkg.category}
                     </span>
-                  </div>
+                  </Link>
 
                   <div className="flex flex-1 flex-col p-5">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="inline-flex items-center gap-1 font-medium text-foreground">
-                        <Star className="h-3.5 w-3.5 fill-primary text-primary" />
-                        {pkg.rating > 0 ? pkg.rating.toFixed(1) : "New"}
+                    {/* Editorial Index + Meta Row */}
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                      <span className="font-mono text-primary dark:text-[#B89EFF]">
+                        {String(idx + 1).padStart(2, "0")}
                       </span>
-                      <span className="inline-flex items-center gap-1 font-medium">
-                        <Users className="h-3.5 w-3.5 text-primary" />
-                        Min. {pkg.minGuests} guests
+                      <span className="inline-flex items-center gap-2 normal-case tracking-normal">
+                        <span className="inline-flex items-center gap-1 font-semibold text-foreground">
+                          <Star className="h-3 w-3 fill-primary text-primary" />
+                          {pkg.rating > 0 ? pkg.rating.toFixed(1) : "New"}
+                        </span>
+                        <span className="opacity-40">·</span>
+                        <span>Min. {pkg.minGuests} guests</span>
                       </span>
                     </div>
 
-                    <h3 className="mt-2.5 text-lg font-bold tracking-tight text-foreground group-hover:text-primary">
-                      {pkg.title}
-                    </h3>
-                    <div className="mt-1.5 flex-1">
-                      <p className="line-clamp-2 text-sm text-muted-foreground">
+                    {/* Full-Width Package Title */}
+                    <Link href={`/services/${pkg._id}`}>
+                      <h3 className="mt-2.5 text-lg font-bold leading-snug tracking-tight text-foreground transition-colors group-hover:text-primary dark:group-hover:text-[#D2C1FF]">
+                        {pkg.title}
+                      </h3>
+                    </Link>
+
+                    {/* Clean 2-Line Description */}
+                    <div className="mt-2 flex-1">
+                      <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
                         {pkg.shortDescription}
                       </p>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3.5">
-                      <div>
-                        <span className="text-lg font-bold text-foreground">
+                    {/* Distinct Price + Pill Action Row */}
+                    <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/70 pt-3.5">
+                      <div className="tabular-kpi">
+                        <span className="text-xl font-bold tracking-tight text-foreground">
                           ৳{pkg.pricePerGuest.toLocaleString()}
                         </span>
-                        <span className="text-xs text-muted-foreground"> / person</span>
+                        <span className="ml-1 text-[11px] font-medium text-muted-foreground">
+                          / guest
+                        </span>
                       </div>
                       <Link
                         href={`/services/${pkg._id}`}
-                        className="inline-flex items-center gap-1 rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition-all hover:border-primary hover:bg-primary hover:text-primary-foreground"
                       >
-                        <span>View Details</span>
+                        <span>View</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
