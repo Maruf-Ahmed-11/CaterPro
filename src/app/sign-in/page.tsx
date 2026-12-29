@@ -3,7 +3,7 @@
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import {
   CheckCircle2,
@@ -20,9 +20,12 @@ import Logo from "@/components/Logo";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 
 function SignInForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const safeCallbackUrl =
+    callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
+      ? callbackUrl
+      : "/dashboard";
   const authError = searchParams.get("error");
 
   const [email, setEmail] = useState("");
@@ -38,6 +41,11 @@ function SignInForm() {
       const frame = window.requestAnimationFrame(() => setFormError(msg));
       return () => window.cancelAnimationFrame(frame);
     }
+    const timer = window.setTimeout(() => {
+      setEmail("");
+      setPassword("");
+    }, 80);
+    return () => window.clearTimeout(timer);
   }, [authError]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -74,10 +82,11 @@ function SignInForm() {
         toast.error(msg);
         return;
       }
-      await getTokenFromClient(true);
+      // Do not block navigation if Express /jwt token sync is slow or warming up
+      void getTokenFromClient(true).catch(() => {});
       toast.success("Welcome back to CaterPro!");
-      router.push(callbackUrl);
-      router.refresh();
+      // Hard redirect ensures the fresh BetterAuth cookie is sent to proxy.ts & Server Components
+      window.location.assign(safeCallbackUrl);
     } catch {
       const msg = "Unable to reach the authentication server. Please try again.";
       setFormError(msg);
