@@ -1,5 +1,8 @@
 # CaterPro — Catering Service Management Platform (Frontend)
 
+- **Live Client:** https://cater-r3k7isnd8-mugiwara14.vercel.app
+- **Live Server:** https://cater-pro-server-lkh1odu65-mugiwara14.vercel.app
+
 ## Purpose
 
 **CaterPro** is a full-stack Next.js catering service management platform where customers discover fixed-price catering packages, submit booking requests with zero upfront payment, pay securely via Stripe after event completion, save favorites to a wishlist, and get personalized recommendations from the **CaterPro Assistant** AI chatbot. Catering managers manage packages, bookings, payments, and an event calendar, while admins oversee users, categories, packages, transactions, and analytics.
