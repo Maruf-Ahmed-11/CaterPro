@@ -290,3 +290,48 @@
     0 0 14px -4px rgba(148, 99, 255, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
+
+/* ========================================================================= */
+/* EDITORIAL UTILITIES (Inspired by quiet high-contrast editorial design)    */
+/* ========================================================================= */
+.bg-editorial-grain {
+  background-color: #0c0a24;
+  background-image:
+    radial-gradient(ellipse 75% 65% at 78% 18%, rgba(110, 58, 224, 0.28) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 55% at 15% 88%, rgba(78, 96, 52, 0.22) 0%, transparent 65%),
+    linear-gradient(155deg, #09081b 0%, #110e30 52%, #0c0a24 100%);
+}
+
+.bg-editorial-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: screen;
+}
+
+.font-editorial {
+  font-family: Georgia, "Times New Roman", Cambria, serif;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.link-underline-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 0.2rem;
+  transition: opacity 0.2s ease, gap 0.2s ease;
+}
+
+.link-underline-arrow:hover {
+  gap: 0.7rem;
+  opacity: 0.85;
+}
+
+.tabular-kpi {
+  font-variant-numeric: tabular-nums;
+}
