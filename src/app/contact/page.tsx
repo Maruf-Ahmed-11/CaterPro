@@ -24,29 +24,40 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-20">
-      <div className="max-w-2xl">
-        <span className="badge-moss inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
-          Contact Us
-        </span>
-        <h1 className="mt-4 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-          Let’s plan your next event together.
-        </h1>
-        <p className="mt-4 text-base text-muted-foreground">
-          Have a question about a catering package, manager onboarding, or a
-          large custom event? Send us a note and our team will get back to you.
-        </p>
-      </div>
+    <div className="flex flex-col">
+      <section className="bg-editorial-grain relative overflow-hidden border-b border-white/10 text-[#EEF0F6]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 right-0 h-80 w-80 rounded-full bg-[#8FA866]/18 blur-3xl"
+        />
+        <div className="relative mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+          <div className="max-w-2xl">
+            <span className="inline-flex rounded-full border border-[#8FA866]/40 bg-[#8FA866]/15 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#CFE3AC] backdrop-blur-sm">
+              Contact Us
+            </span>
+            <h1 className="mt-5 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+              Let’s plan your next{" "}
+              <span className="font-editorial text-[#D2C1FF]">event</span>{" "}
+              <span className="text-[#9FA5C3]">together.</span>
+            </h1>
+            <p className="mt-4 text-base leading-relaxed text-[#B2B7D2]">
+              Have a question about a catering package, manager onboarding, or a
+              large custom event? Send us a note and our team will get back to you.
+            </p>
+          </div>
+        </div>
+      </section>
 
-      <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
           {[
-            { icon: Mail, label: "Email", value: "hello@caterpro.app" },
-            { icon: Phone, label: "Phone", value: "+880 1700-000000" },
+            { icon: Mail, label: "Email", value: "maruf04ahmed12rohan04@gmail.com" },
+            { icon: Phone, label: "Phone", value: "+880 1773 532 098" },
             {
               icon: MapPin,
-              label: "Studio Office",
-              value: "Road 11, Banani, Dhaka 1213, Bangladesh",
+              label: "Headquarters",
+              value: "1 No. Navy Gate, Khalishpur, Khulna, Bangladesh",
             },
             {
               icon: Clock,
@@ -157,6 +168,7 @@ export default function ContactPage() {
             <span>Send Message</span>
           </button>
         </form>
+      </div>
       </div>
     </div>
   );
