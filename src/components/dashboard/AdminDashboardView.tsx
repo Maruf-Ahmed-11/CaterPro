@@ -14,7 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import type { Booking, CateringPackage, Category } from "@/types";
-import AnalyticsCharts from "./AnalyticsCharts";
+import AnalyticsCharts, { type AdminAnalyticsData } from "./AnalyticsCharts";
 import { BookingStatusBadge, PaymentStatusBadge } from "./StatusBadge";
 
 interface DirectoryUser {
@@ -29,6 +29,7 @@ export default function AdminDashboardView({ userName }: { userName: string }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [packages, setPackages] = useState<CateringPackage[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [analytics, setAnalytics] = useState<AdminAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [newCatName, setNewCatName] = useState("");
@@ -41,13 +42,15 @@ export default function AdminDashboardView({ userName }: { userName: string }) {
       fetch("/api/categories").then((r) => r.json()),
       fetch("/api/packages").then((r) => r.json()),
       fetch("/api/bookings").then((r) => r.json()),
+      fetch("/api/admin/analytics").then((r) => (r.ok ? r.json() : null)),
     ])
-      .then(([uData, cData, pData, bData]) => {
+      .then(([uData, cData, pData, bData, aData]) => {
         if (cancelled) return;
         setUsers(Array.isArray(uData.users) ? uData.users : []);
         setCategories(Array.isArray(cData.categories) ? cData.categories : []);
         setPackages(Array.isArray(pData.packages) ? pData.packages : []);
         setBookings(Array.isArray(bData.bookings) ? bData.bookings : []);
+        if (aData?.platformStats) setAnalytics(aData);
       })
       .catch(() => {
         if (!cancelled) toast.error("Failed to load platform data.");
@@ -123,12 +126,20 @@ export default function AdminDashboardView({ userName }: { userName: string }) {
     }
   };
 
-  const totalCustomers = users.filter((u) => u.role === "customer").length;
-  const totalManagers = users.filter((u) => u.role === "manager").length;
-  const totalCompleted = bookings.filter((b) => b.status === "completed").length;
-  const totalRevenue = bookings
-    .filter((b) => b.paymentStatus === "paid")
-    .reduce((sum, b) => sum + Number(b.totalAmount || 0), 0);
+  const totalCustomers =
+    analytics?.platformStats.totalCustomers ??
+    users.filter((u) => u.role === "customer").length;
+  const totalManagers =
+    analytics?.platformStats.totalManagers ??
+    users.filter((u) => u.role === "manager").length;
+  const totalCompleted =
+    analytics?.platformStats.completedEvents ??
+    bookings.filter((b) => b.status === "completed").length;
+  const totalRevenue =
+    analytics?.platformStats.paidRevenue ??
+    bookings
+      .filter((b) => b.paymentStatus === "paid")
+      .reduce((sum, b) => sum + Number(b.totalAmount || 0), 0);
 
   if (loading) {
     return (
@@ -180,8 +191,8 @@ export default function AdminDashboardView({ userName }: { userName: string }) {
         ))}
       </div>
 
-      {/* Live Analytics Charts */}
-      <AnalyticsCharts bookings={bookings} />
+      {/* Live Analytics Charts (MongoDB Aggregation Pipelines) */}
+      <AnalyticsCharts analytics={analytics} />
 
       {/* Categories Management */}
       <div className="surface-surreal rounded-3xl p-6">
