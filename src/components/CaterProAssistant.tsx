@@ -200,7 +200,7 @@ export default function CaterProAssistant() {
   const showQuickPrompts = messages.length <= 1 && !loading;
 
   return (
-    <div className="fixed bottom-5 right-5 z-[60] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
+    <div className="fixed bottom-10 right-5 z-[60] flex flex-col items-end gap-3 sm:bottom-14 sm:right-8">
       {/* Chat Panel */}
       {isOpen && (
         <section
@@ -390,21 +390,33 @@ export default function CaterProAssistant() {
         </section>
       )}
 
-      {/* Floating Chat Bubble */}
+      {/* Floating Chat Trigger (eye-catching pill when closed, compact X when open) */}
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-label={isOpen ? "Close CaterPro Assistant" : "Open CaterPro Assistant"}
-        className="glow-amethyst group flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-all duration-200 hover:scale-105 active:scale-95"
+        className={`group relative flex cursor-pointer items-center justify-center rounded-full border border-[#D8CAFF]/50 bg-gradient-to-r from-[#6E3AE0] to-[#9463FF] text-white shadow-[0_12px_32px_-6px_rgba(110,58,224,0.75)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:shadow-[0_16px_38px_-4px_rgba(148,99,255,0.9)] active:scale-95 ${
+          isOpen ? "h-14 w-14" : "h-14 gap-2.5 px-5"
+        }`}
       >
+        {!isOpen && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 animate-ping rounded-full bg-[#8B5CF6]/35 [animation-duration:2.6s]"
+          />
+        )}
         {isOpen ? (
           <X className="h-6 w-6" />
         ) : (
-          <span className="relative flex items-center justify-center">
-            <MessageCircle className="h-6 w-6" />
-            <Sparkles className="absolute -right-2 -top-2 h-3.5 w-3.5 text-[#CFE3AC]" />
-          </span>
+          <>
+            <span className="relative flex items-center justify-center">
+              <MessageCircle className="h-5.5 w-5.5" />
+              <Sparkles className="absolute -right-1.5 -top-1.5 h-3 w-3 text-[#CFE3AC]" />
+            </span>
+            <span className="text-sm font-bold tracking-tight">Ask AI</span>
+            <span className="h-2 w-2 rounded-full bg-[#CFE3AC] shadow-[0_0_8px_#CFE3AC]" />
+          </>
         )}
       </button>
     </div>
