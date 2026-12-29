@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck } from "lucide-react";
 
@@ -18,6 +18,24 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,7 +86,7 @@ export default function NotificationBell() {
   };
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative z-50">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -84,7 +102,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="surface-surreal absolute right-0 top-11 z-50 w-72 overflow-hidden rounded-2xl border border-border shadow-2xl sm:w-80 lg:left-0 lg:right-auto">
+        <div className="surface-surreal absolute right-0 top-11 z-[70] w-72 overflow-hidden rounded-2xl border border-border bg-card shadow-2xl sm:w-80 lg:left-0 lg:right-auto">
           <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
             <p className="text-xs font-bold text-foreground">Notifications</p>
             {unreadCount > 0 && (

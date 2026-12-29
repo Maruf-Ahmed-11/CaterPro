@@ -288,7 +288,7 @@ export default function DashboardShell({
       )}
 
       {/* Desktop Sidebar */}
-      <aside className="surface-surreal hidden h-fit w-64 shrink-0 rounded-3xl lg:sticky lg:top-24 lg:block">
+      <aside className="surface-surreal relative z-40 hidden h-fit w-64 shrink-0 rounded-3xl lg:sticky lg:top-24 lg:block">
         {sidebarContent}
       </aside>
 
