@@ -7,10 +7,12 @@ import { usePathname, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
   CalendarCheck,
+  CalendarDays,
   ChefHat,
   ClipboardList,
   CreditCard,
   FolderKanban,
+  Heart,
   Home,
   LayoutDashboard,
   LogOut,
@@ -78,6 +80,7 @@ function getRoleMeta(role: UserRole): {
         { label: "Manage Packages", href: "/dashboard/manager/packages", icon: Package },
         { label: "Booking Requests", href: "/dashboard/manager/bookings", icon: ClipboardList },
         { label: "Confirmed Events", href: "/dashboard/manager/events", icon: CalendarCheck },
+        { label: "Event Calendar", href: "/dashboard/manager/calendar", icon: CalendarDays },
         { label: "Payments & Revenue", href: "/dashboard/manager/payments", icon: CreditCard },
         { label: "Profile Settings", href: "/dashboard/manager/profile", icon: UserIcon },
         { label: "Back to Site", href: "/", icon: Home },
@@ -91,6 +94,7 @@ function getRoleMeta(role: UserRole): {
     nav: [
       { label: "My Dashboard", href: "/dashboard/customer", icon: LayoutDashboard },
       { label: "Explore Packages", href: "/dashboard/customer/packages", icon: Package },
+      { label: "My Wishlist", href: "/dashboard/customer/wishlist", icon: Heart },
       { label: "My Bookings", href: "/dashboard/customer/bookings", icon: ClipboardList },
       { label: "Profile Settings", href: "/dashboard/customer/profile", icon: UserIcon },
       { label: "Back to Site", href: "/", icon: Home },
