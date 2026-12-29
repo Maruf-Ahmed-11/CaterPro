@@ -173,14 +173,82 @@ export async function POST(req: Request) {
           ? `Here are the top catering packages from our live menu for **${guests} guests**:`
           : "Here are our top matching catering packages from the live menu:";
 
-    const reply = [
+    const fallbackReply = [
       intro,
       ...bulletLines,
       "",
       "Tap any package badge below to inspect the full menu and request a booking — **no payment is required until your event is completed**.",
     ].join("\n");
 
-    return NextResponse.json({ reply, recommendations });
+    // 4. Optional Gemini API generation grounded strictly on live MongoDB packages
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (geminiKey) {
+      try {
+        const liveCatalog = docs
+          .slice(0, 12)
+          .map((p) => {
+            const items = (p.menuItems || [])
+              .slice(0, 8)
+              .map((m) => (typeof m === "string" ? m : m?.name || ""))
+              .filter(Boolean)
+              .join(", ");
+            return `- ${p.title} (${p.category}): ৳${Number(p.pricePerGuest || 0)}/guest, guests ${p.minGuests || 1}-${p.maxGuests || 1000}${items ? `, dishes: ${items}` : ""}`;
+          })
+          .join("\n");
+
+        const systemPrompt = [
+          "You are CaterPro Assistant, a helpful catering concierge for a Bangladesh-based platform using BDT (৳).",
+          "Use ONLY the live packages listed below when recommending packages or prices. Never invent prices, discounts, or availability.",
+          "Payment model: Pay After Service Completion via Stripe Checkout (no advance/partial payment, no negotiation).",
+          "Keep answers concise, friendly, and formatted with short bullet points.",
+          "LIVE PACKAGES:",
+          liveCatalog,
+        ].join("\n");
+
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: messages.slice(-6).map((m) => ({
+                role: m.role === "assistant" ? "model" : "user",
+                parts: [{ text: String(m.text || "") }],
+              })),
+              generationConfig: {
+                temperature: 0.4,
+                maxOutputTokens: 450,
+              },
+            }),
+          }
+        );
+
+        if (geminiRes.ok) {
+          const geminiData = await geminiRes.json();
+          const aiText =
+            geminiData?.candidates?.[0]?.content?.parts
+              ?.map((part: { text?: string }) => part?.text || "")
+              .join("")
+              .trim() || "";
+          if (aiText) {
+            return NextResponse.json({
+              reply: aiText,
+              recommendations,
+              provider: "gemini",
+            });
+          }
+        }
+      } catch (geminiErr) {
+        console.error("Gemini API fallback triggered:", geminiErr);
+      }
+    }
+
+    return NextResponse.json({
+      reply: fallbackReply,
+      recommendations,
+      provider: "catalog",
+    });
   } catch (err) {
     console.error("POST /api/ai/chat error:", err);
     return NextResponse.json(
