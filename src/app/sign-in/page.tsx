@@ -188,6 +188,8 @@ function SignInForm() {
                   name="caterpro_email"
                   type="email"
                   required
+                  readOnly
+                  onFocus={(e) => e.currentTarget.removeAttribute("readonly")}
                   autoComplete="off"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -211,6 +213,8 @@ function SignInForm() {
                   name="caterpro_password"
                   type={showPassword ? "text" : "password"}
                   required
+                  readOnly
+                  onFocus={(e) => e.currentTarget.removeAttribute("readonly")}
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

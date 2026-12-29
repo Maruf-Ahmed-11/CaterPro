@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import toast from "react-hot-toast";
 import {
   ChevronDown,
@@ -74,7 +74,6 @@ function getDashboardLabel(pathname: string, role?: string | null): string {
 export default function Navbar() {
   const { data: session, isPending } = authClient.useSession();
   const pathname = usePathname();
-  const router = useRouter();
 
   const [mounted, setMounted] = useState(false);
   const [isDark, setIsDark] = useState(false);
@@ -159,12 +158,12 @@ export default function Navbar() {
     }
     try {
       localStorage.removeItem("access-token");
+      sessionStorage.clear();
     } catch {
       // Ignore storage errors
     }
     toast.success("Logged out successfully");
-    router.push("/sign-in");
-    router.refresh();
+    window.location.assign("/sign-in?loggedOut=1");
   };
 
   const activeUser: SessionUser | null =

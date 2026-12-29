@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import toast from "react-hot-toast";
 import {
   CalendarCheck,
@@ -109,7 +109,6 @@ export default function DashboardShell({
 }) {
   const { data: session } = authClient.useSession();
   const pathname = usePathname();
-  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const user = session?.user as SessionUser | undefined;
@@ -130,12 +129,12 @@ export default function DashboardShell({
     }
     try {
       localStorage.removeItem("access-token");
+      sessionStorage.clear();
     } catch {
       // ignore storage errors
     }
     toast.success("Logged out successfully");
-    router.push("/sign-in");
-    router.refresh();
+    window.location.assign("/sign-in?loggedOut=1");
   };
 
   const isActive = (href: string) => {
